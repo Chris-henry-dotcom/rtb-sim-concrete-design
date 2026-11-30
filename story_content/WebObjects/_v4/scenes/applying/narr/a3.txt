@@ -1,0 +1,1 @@
+Load flows down: slab to beams, beams to columns, columns to footings, footings to the soil.

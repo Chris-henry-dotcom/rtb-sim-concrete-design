@@ -1,0 +1,1 @@
+Each storey adds load to every column. Add storeys until the soil can take no more.

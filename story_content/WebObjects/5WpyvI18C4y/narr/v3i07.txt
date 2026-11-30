@@ -1,0 +1,1 @@
+Six labs follow the load path: loads, footing, column, beam, slab, then the whole building. Start with lab one.

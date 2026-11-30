@@ -1,0 +1,1 @@
+The load outside makes forces inside the beam: a squeeze at the top and a pull in the bottom bars. Together they balance it.

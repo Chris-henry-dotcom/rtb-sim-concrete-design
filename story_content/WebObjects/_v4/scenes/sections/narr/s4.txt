@@ -1,0 +1,1 @@
+Bars need a gap so the stones can pass. Pick bars that fit the width.

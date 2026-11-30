@@ -1,0 +1,1 @@
+A support holds a member up. A pin lets it turn, a roller lets it turn and slide, and a fixed support stops both.

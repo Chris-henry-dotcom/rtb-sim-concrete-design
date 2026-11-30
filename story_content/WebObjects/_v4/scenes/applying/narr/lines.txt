@@ -1,0 +1,5 @@
+# Applying loads (v4, Unit 3): Imani voice, one clip per step; captions are the same text with the figures. KEY | text
+a1 | Design for more than you expect. Dead load times one point four, live load times one point six, then add them.
+a2 | Only dead and live load act here. Pick the combination and read the design load.
+a3 | Load flows down: slab to beams, beams to columns, columns to footings, footings to the soil.
+a4 | Each storey adds load to every column. Add storeys until the soil can take no more.

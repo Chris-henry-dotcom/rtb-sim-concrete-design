@@ -1,0 +1,1 @@
+A section has a width, a depth and a cover over the bars. These sizes give its area and its strength.

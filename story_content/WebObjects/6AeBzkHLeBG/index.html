@@ -1,4 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loads and reactions · simulation</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loads and reactions · simulation</title>
+<link rel="stylesheet" href="../_v3/kit/v3load.css"><script src="../_v3/kit/v3load.js"></script>
+<style>
 :root{--navy:#0F2E5A;--ink:#14243a;--muted:#5d6b7c;--line:#dfe5ec;--blue:#1E63B8;--amb:#F0A500;--grn:#16A34A;--grn2:#22C55E;--red:#DC2626;--sign:#77797c}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d1b2e;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
 button{font-family:inherit}
@@ -80,8 +82,26 @@ button{font-family:inherit}
 .card .go{border:0;border-radius:999px;background:var(--amb);color:#1d2a38;font:800 19px Inter,sans-serif;padding:13px 40px;cursor:pointer}.card .bs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.card .bs .btn{height:48px;font-size:16px}
 .card .st{font-size:44px;color:var(--amb);letter-spacing:8px}
 .spin{width:46px;height:46px;margin:6px auto 4px;border-radius:50%;border:5px solid #e6ebf1;border-top-color:var(--amb);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+/* v2ui start */
+body.v2k-on #dl{display:none!important}
+#stage>.v2k-panel .v2k-links button:disabled{opacity:.45;cursor:default;text-decoration:none}
+#stage>.v2k-panel{max-height:516px;overflow:hidden}
+#stage>.v2k-panel .v2k-sl2{flex:1 1 auto;min-height:0;overflow:auto}
+#stage>.v2k-panel .v2k-ft{flex:none}
+#stage>.v2k-panel .v2k-line span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* R1 R5 (S4R pattern): no counter and no check list before Test; grey step numbers in place of green ticks on a failed design */
+#v2kPanel.v2nt .v2k-cnt,#v2kPanel.v2nt .v2k-all{display:none!important}
+#v2kPanel .v2k-line.v2nd b{background:#eef2f7!important;color:#5d6b7c!important}
+#v2kPanel.v2fl .v2k-all li.ok b{color:#5d6b7c!important}#v2kPanel.v2fl .v2k-all li.ok b i{display:none}
+/* R5: the readout before Test: neutral grey, no pass or fail colour */
+#read.nt .p,#read.nt .g2 b{color:var(--muted)!important}#read.nt .bar{display:none}
+/* R2: the why card's cause chain, one numbered step per line */
+#why p .cs0{display:block;margin:0 0 6px}
+#why p .cs{display:block;margin:3px 0;padding-left:26px;text-indent:-26px}#why p .cs b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.2);font-size:11px;margin-right:8px;text-indent:0}
+body.wy #fx{max-height:326px}
+/* v2ui end */
 @media (prefers-reduced-motion:reduce){#prompt.show,#banner.show,#why.show,#ask.show{animation:none}.btn.pri.glow{animation:none}}
-</style></head><body><div id="stage"><canvas id="cv"></canvas><div id="ov" tabindex="0" aria-label="3D view"></div><div id="lbls"></div><div id="flash"></div>
+</style><link rel="stylesheet" href="v2kit/v2kit.css"><link rel="stylesheet" href="../_v3/kit/v3kit.css"></head><body><div id="stage"><canvas id="cv"></canvas><div id="ov" tabindex="0" aria-label="3D view"></div><div id="lbls"></div><div id="flash"></div>
 <header id="bar">
 <button class="btn" id="bHome" title="Home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
 <nav id="pills" aria-label="Steps"></nav><span class="sp"></span>
@@ -96,5 +116,5 @@ button{font-family:inherit}
 <div id="rail"></div><div id="banner"></div><div id="fx"></div><div id="read"></div><div id="why"></div><div id="ask"></div>
 <div id="cap"><span></span></div>
 <div id="sign"><div id="signv"></div><div class="ld" id="signld">Sign language…</div><button id="bSignX" title="Hide the signer">–</button></div>
-<div id="tip"></div><div id="toast"></div><div id="start" class="ovl show"><div class="card"><h2>Rebar cages</h2><p>Preparing the 3D site…</p><div class="spin"></div></div></div><div id="praise" class="ovl"></div></div>
-<script>window.__TEX=["conc","concB","ground","groundB","iron","rib","rust","sandagg","sandsand","sky","strata","wood"];</script><script>window.LAB_MODE="sim";</script><script src="lab.js"></script><script src="calc.js"></script><script src="design.js"></script></body></html>
+<div id="tip"></div><div id="toast"></div><div id="start" class="ovl show"><div class="card"><h2>Loads and reactions</h2><p>Preparing the 3D site…</p><div class="spin"></div></div></div><div id="praise" class="ovl"></div></div>
+<script>window.__TEX=["conc","concB","ground","groundB","iron","rib","rust","sandagg","sandsand","sky","strata","wood"];</script><script>window.LAB_MODE="sim";</script><script src="lab.js"></script><script src="calc.js"></script><script src="v2kit/v2kit.js"></script><script src="design.js"></script><script src="../_v3/world/v3world.js"></script><script src="v2scene.js"></script><script src="v2look.js"></script><script src="v2fail.js"></script><script src="v2ui.js"></script><script src="v2qa.js"></script><script src="v3loads.js"></script><script src="../_v3/kit/v3kit.js"></script><script src="v3.js"></script></body></html>

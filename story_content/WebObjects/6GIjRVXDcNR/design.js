@@ -36,20 +36,21 @@
 
   // ---- voice: new Imani lines (fix/voice/requests-L2.txt). Until a clip is in narr/, caption and signer run from the
   // text with no audio request. Add a key to CLIPS when its mp3 and words.json arrive.
-  var CLIPS = { s4d01: 1, s4d02: 1, s4d03: 1, s4d04: 1, s4d05: 1, s4d06: 1, s4d07: 1, s4d08: 1, s4d09: 1, s4d10: 1, s4d11: 1, s4d12: 1 };
+  var CLIPS = { s4v01: 1, s4d01: 1, s4d02: 1, s4d03: 1, s4d04: 1, s4d05: 1, s4d06: 1, s4d07: 1, s4d08: 1, s4d09: 1, s4d10: 1, s4d11: 1, s4d12: 1 };
   var LINES = {
-    s4d01: 'This is a ground floor column. The floors above push down on it. Task fifty: make it fail in three ways. Crush it, make it slender so it bows, and space the links too far apart so the bars buckle.',
+    s4v01: "This is the ground floor column of a building. Every floor above pushes down on it, and it carries that load to its footing. Change its size, bars and stirrups, then test it.",
+    s4d01: 'This is a ground floor column. The floors above push down on it. Task fifty: make it fail in three ways. Crush it, make it slender so it bows, and space the stirrups too far apart so the bars buckle.',
     s4d02: 'The concrete crushed. The load is more than the column can carry. Add steel, use a bigger section or a stronger concrete.',
     s4d03: 'The column is slender, so it bows sideways at mid height and fails before the section is fully used. Brace it, or make it shorter or thicker.',
-    s4d04: 'The links are too far apart. The bars buckle outward between them and the cover spalls off. Bring the links closer together.',
+    s4d04: 'The stirrups are too far apart. The bars buckle outward between them and the cover spalls off. Bring the stirrups closer together.',
     s4d05: 'The ninety degree hooks open under load and let the bars go. Bend the hooks to one hundred and thirty five degrees.',
-    s4d06: 'The links are too thin to hold these bars. A link must be at least a quarter of the largest bar.',
+    s4d06: 'The stirrups are too thin to hold these bars. A stirrup must be at least a quarter of the largest bar.',
     s4d07: 'The steel is outside the limits. Use between zero point four and six percent of the section.',
-    s4d08: 'It carries the load. The column is short, the steel is within the limits and the links hold the bars.',
-    s4d09: 'Good. You have seen crushing, slender bowing and bars buckling between links.',
-    s4d10: 'Task fifty one. Four hundred and fifty kilonewtons dead load and two hundred and fifty imposed, on a three hundred millimetre square column. Choose the bars and the links so every check passes, then test it.',
-    s4d11: 'Task fifty two. A braced column, three hundred and fifty millimetres square and four and a half metres high, carries one thousand kilonewtons dead and one thousand imposed. Design the bars and the links, then test it.',
-    s4d12: 'Lab two is done. You designed a column that carries the floors above it.'
+    s4d08: 'It carries the load. The column is short, the steel is within the limits and the stirrups hold the bars.',
+    s4d09: 'Good. You have seen crushing, slender bowing and bars buckling between stirrups.',
+    s4d10: 'Task fifty one. Four hundred and fifty kilonewtons dead load and two hundred and fifty imposed, on a three hundred millimetre square column. Choose the bars and the stirrups so every check passes, then test it.',
+    s4d11: 'Task fifty two. A braced column, three hundred and fifty millimetres square and four and a half metres high, carries one thousand kilonewtons dead and one thousand imposed. Design the bars and the stirrups, then test it.',
+    s4d12: 'Lab three is done. You designed a column that carries the floors above it.'
   };
   function say(key) {
     var text = LINES[key];
@@ -58,12 +59,23 @@
     return U.say('', text);
   }
 
+  // ---- v2 seam (fix/BRIEF-v2-cdlab.md section 3): v2scene.js, v2look.js, v2fail.js, v2ui.js and v2qa.js register on
+  // window.__S4 (loaded after this file). v2('event', ...) calls every handler; an optional override V2X.<name> replaces
+  // a default (frame, failure). With no v2 file loaded the lab behaves as before.
+  var V2X = {}, V2ON = {};
+  function v2(ev, a, b, c) { if (ev === 'change') hush(); (V2ON[ev] || []).forEach(function (f) { try { f(a, b, c); } catch (e) { console.error('v2 ' + ev, e); } }); }
+
   // ---- state
   var st = {};
   var ui = { raf: 0, busy: false, res: null, cres: null, done: [false, false, false], seen: {}, eye: false, cmp: false, ft: 0 };
   function task() { return TASKS[st.task]; }
+  // S4R R1/R5: the last Test belongs to one design; any change makes the design untested again (no pass or fail shown)
+  function sigOf(s) { return JSON.stringify([s.task, s.n, s.gk, s.qk, s.b, s.h, s.lo, s.fcu, s.frame, s.top, s.bot, s.cover, s.nb, s.dia, s.ld, s.ls, s.hook]); }
+  function testedNow() { return !!(ui.last && ui.last.sig === sigOf(st)); }
+  // review M6: any input or preset change stops the narration and clears its caption
+  function hush() { try { if (U && U.stopSay) U.stopSay(); } catch (e) { /* not ready yet */ } }
   function preset(i, which) {
-    var t = TASKS[i];
+    var t = TASKS[i]; hush();
     Object.assign(st, { task: i, n: t.n, gk: t.gk, qk: t.qk, b: t.b, h: t.h, lo: t.lo, fcu: t.fcu, frame: t.frame, top: t.top, bot: t.bot, cover: 40 },
       which === 'correct' ? t.correct : t.start);
   }
@@ -160,9 +172,9 @@
     '<div class="g4">' + sel('dlF', 'Concrete', GRADES.map(function (g) { return [g, 'fcu ' + g]; })) + sel('dlFr', 'Frame', [['braced', 'Braced'], ['unbraced', 'Unbraced']]) +
     sel('dlTp', 'Top end', ENDS.map(function (e, i) { return [i + 1, e]; })) + sel('dlBt', 'Base end', ENDS.slice(0, 3).map(function (e, i) { return [i + 1, e]; })) + '</div>' +
     '<div class="nu" id="dlS" aria-live="polite"></div>' +
-    '<div class="sec">MAIN BARS AND LINKS</div>' +
-    '<div class="g4">' + stepper('nb', 'Bars') + stepper('dia', 'Bar Ø') + stepper('ld', 'Link Ø') + stepper('ls', 'Link spacing') + '</div>' +
-    '<label class="stp" style="margin-top:2px"><span>Link hook</span><div class="hk" role="radiogroup" aria-label="Link hook"><button type="button" data-hook="135" role="radio">135° hook</button><button type="button" data-hook="90" role="radio">90° hook</button></div></label>' +
+    '<div class="sec">MAIN BARS AND STIRRUPS</div>' +
+    '<div class="g4">' + stepper('nb', 'Bars') + stepper('dia', 'Bar Ø') + stepper('ld', 'Stirrup Ø') + stepper('ls', 'Stirrup spacing') + '</div>' +
+    '<label class="stp" style="margin-top:2px"><span>Stirrup hook</span><div class="hk" role="radiogroup" aria-label="Stirrup hook"><button type="button" data-hook="135" role="radio">135° hook</button><button type="button" data-hook="90" role="radio">90° hook</button></div></label>' +
     '<div class="ck" id="dlC" aria-live="polite"></div>' +
     '<div class="ft"><button type="button" class="bt" id="dlT">Test: apply the load</button><button type="button" class="bt s" id="dlK" aria-pressed="false">Compare</button></div>';
   $('#stage').appendChild(box);
@@ -184,14 +196,15 @@
     else if (key === 'ld') st.ld = pick(LDS, st.ld, dir);
     else { var L = LIM[key]; st[key] = clamp(Math.round((st[key] + dir * L[2]) / L[2]) * L[2], L[0], L[1]); }
     req();
+    v2('change', key, st[key]);
     if (key === 'lo' || key === 'n') frame(600); // review L2: the camera reframes when the column height or storeys change
   }
   box.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-k]'); if (b) { bump(b.dataset.k, +b.dataset.d); return; }
-    var hk = e.target.closest('button[data-hook]'); if (hk && !ui.busy) { U.mark(); st.hook = +hk.dataset.hook; req(); }
+    var hk = e.target.closest('button[data-hook]'); if (hk && !ui.busy) { U.mark(); st.hook = +hk.dataset.hook; req(); v2('change', 'hook', st.hook); }
   });
   function onSel(id, key, num) {
-    $('#' + id).addEventListener('change', function () { if (ui.busy) return; U.mark(); st[key] = num ? +this.value : this.value; fixEnds(st); req(); });
+    $('#' + id).addEventListener('change', function () { if (ui.busy) return; U.mark(); st[key] = num ? +this.value : this.value; fixEnds(st); req(); v2('change', key, st[key]); });
   }
   onSel('dlF', 'fcu', true); onSel('dlFr', 'frame', false); onSel('dlTp', 'top', true); onSel('dlBt', 'bot', true);
   $('#dlT').addEventListener('click', function () { test(); });
@@ -410,7 +423,7 @@
   var ghosts = new R.Group(); W.add(ghosts);
   function ghostTop(A) { return A.slabY + 0.7 + Math.max(0, st.n - 1) * 0.3; }
   function drawLoads(A, res, k, label) {
-    var top = A.slabY + 0.02, len = 0.45 + 0.6 * Math.min(1.4, res.N / 3000), r = 0.03 + 0.025 * Math.min(1.5, res.N / 3000), x = A.g.position.x;
+    var top = A.slabY + 0.02, len = 0.3 + 1.1 * Math.min(1.6, res.N / 2500), r = 0.022 + 0.04 * Math.min(1.6, res.N / 2500), x = A.g.position.x;
     U.into(arrows, function () {
       E.Ln(V(x, top + 0.06 + len * Math.max(0.05, k), 0), V(x, top + 0.04, 0), 0xDC2626, r);
       E.Ln(V(x, FT - 0.9, 0), V(x, FT - 0.47, 0), 0x1E63B8, 0.022); // the footing carries it on to the soil
@@ -431,6 +444,7 @@
     return { box: new R.Box3(V(-w - 0.3, -0.35, -0.9), V(w + 0.3, FT + H + 0.6 + 1.3 + Math.max(0, st.n - 1) * 0.3, 0.9)), dir: [0.36, 0.18, 0.92], fov: 30 };
   }
   function frame(ms) { // explicit camera: column and storeys fill the free area left of the panel
+    if (V2X.frame) return V2X.frame(ms);
     var H = st.lo / 1000, E2 = H + 1.9 + Math.max(0, st.n - 1) * 0.3, dist = 2.55 * E2 * (ui.cmp ? 1.15 : 1), d = [0.36, 0.18, 0.92], tx = ui.cmp ? 0.9 : 0.55, ty = FT + E2 / 2 + 0.05; // the load label clears the step prompt
     U.fly([tx + d[0] * dist, ty + d[1] * dist, d[2] * dist], [tx, ty, 0], ms || 900, 30);
   }
@@ -442,7 +456,7 @@
     var res = ui.res;
     COL = buildColumn(st, ui.cmp ? -1.2 : 0, 'me');
     gradSkin(COL, res); setEye(COL, ui.eye);
-    drawLoads(COL, res, 1, 'N<sub>u</sub> = ' + fm(res.N, 0) + ' kN' + (st.n > 1 ? ' (' + st.n + ' storeys)' : ''));
+    drawLoads(COL, res, 1, null); // V2-03: no permanent value pill; v2ui.js shows Nu beside the column while it changes
     drawGhosts(COL, st.n);
     if (ui.cmp) {
       var cs = correctState(); ui.cres = compute(cs);
@@ -451,24 +465,23 @@
       drawLoads(CMP, ui.cres, 1, null); drawGhosts(CMP, st.n);
       U.label('cmA', [-1.2, FT + 0.05, 0.8], 'YOUR DESIGN', res.pass ? 'ok' : 'bad', 7);
       U.label('cmB', [1.2, FT + 0.05, 0.8], 'CORRECT DESIGN · ' + cs.nb + 'Y' + cs.dia + ' · R' + cs.ld + ' @ ' + cs.ls, 'ok', 7);
-      chevrons(CMP, ui.cres.N / ui.cres.Nr, 0);
     } else ui.cres = null;
-    detailLabels(COL);
-    chevrons(COL, res.N / res.Nr, 0);
+    detailLabels(COL); // V2-03: draws nothing now (spacing, hook and cover pills removed from the member)
+    v2('rebuild', COL, res, CMP);
   }
   function detailLabels(A) {
     var s = A.s, x = A.g.position.x, hl = A.hookLink, ya = hl.position.y;
     var yb = A.links[A.links.indexOf(hl) - 1].position.y, xd = A.b / 2 + 0.05, zf = A.h / 2 + 0.01, res = ui.res;
     U.unlabel(/^(hk|sp|cv)/);
     if (A.dim) U.clear(A.dim); else { A.dim = new R.Group(); A.g.add(A.dim); }
-    if (!ui.eye) return;
+    if (!ui.eye || V2X.noDetail !== false) return; // V2-03
     U.into(A.dim, function () { // spacing dimension between two links
       E.cn([V(xd, yb, zf), V(xd, ya, zf)], 0x0F2E5A);
       E.cn([V(xd - 0.03, yb, zf), V(xd + 0.03, yb, zf)], 0x0F2E5A);
       E.cn([V(xd - 0.03, ya, zf), V(xd + 0.03, ya, zf)], 0x0F2E5A);
     });
     U.label('sp', [x + xd + 0.03, (ya + yb) / 2, zf], 's = ' + s.ls + ' mm', res.ok.ls ? 'b' : 'bad', 4);
-    U.label('hk', [x + A.b / 2, ya + 0.06, A.h / 2], 'R' + s.ld + ' link, ' + s.hook + '° hooks', res.ok.hook && res.ok.ld ? 'b' : 'bad', 4);
+    U.label('hk', [x + A.b / 2, ya + 0.06, A.h / 2], 'R' + s.ld + ' stirrup, ' + s.hook + '° hooks', res.ok.hook && res.ok.ld ? 'b' : 'bad', 4);
     U.label('cv', [x - A.b / 2, A.y0 + 0.3, A.h / 2], 'cover ' + s.cover + ' mm · ' + s.nb + 'Y' + s.dia, 'b', 3);
   }
 
@@ -479,17 +492,17 @@
     return [stp.formula, (note || stp.label) + ' (' + stp.ref + ')' + chip(stp.chip, stp.chip === 'manual note' ? 'n' : ''), fm(stp.value, dp) + (stp.unit ? ' ' + stp.unit : ''), cls || ''];
   }
   function stepOf(d, id) { return d.steps.filter(function (s) { return s.id === id; })[0]; }
-  function section(s, res) {
+  function section(s, res, T) {
     var sc = 150 / Math.max(s.b, s.h), w = s.b * sc, h = s.h * sc, x0 = 34, y0 = 16, c = s.cover * sc, lw = Math.max(1.6, s.ld * sc);
     var ax = w / 2 - c - lw / 2, az = h / 2 - c - lw / 2, cx = x0 + w / 2, cy = y0 + h / 2, rc = Math.max(3, 2.5 * s.ld * sc);
-    var bad = !(res.ok.hook && res.ok.ld && res.ok.ls), col = bad ? '#b4531f' : '#3d4248';
+    var bad = !!T && !(res.ok.hook && res.ok.ld && res.ok.ls), col = bad ? '#b4531f' : '#3d4248';
     var L9 = 9 * s.ld * sc, hx = cx + ax, hy = cy - az, tails;
     // hook corner top right: 135° tails run diagonally into the core; 90° tails lie along the two faces
     if (s.hook === 135) tails = '<path d="M' + (hx - rc * 0.3) + ' ' + (hy + rc * 0.3) + ' l' + (-L9 * 0.71) + ' ' + (L9 * 0.71) + ' M' + (hx - rc * 0.3 - 3) + ' ' + (hy + rc * 0.3 - 1) + ' l' + (-L9 * 0.71) + ' ' + (L9 * 0.71) + '" stroke="' + col + '" stroke-width="' + lw + '" fill="none" stroke-linecap="round"/>';
     else tails = '<path d="M' + (hx + lw) + ' ' + (hy + rc) + ' l0 ' + L9 + ' M' + (hx - rc) + ' ' + (hy - lw) + ' l' + (-L9) + ' 0" stroke="' + col + '" stroke-width="' + lw + '" fill="none" stroke-linecap="round"/>';
     var bars = barPos(s).map(function (p) { return '<circle cx="' + (cx + p[0] * sc) + '" cy="' + (cy - p[1] * sc) + '" r="' + Math.max(2.4, s.dia * sc / 2) + '" fill="#2b2f33"/>'; }).join('');
     var t = function (y, txt, fill, wt) { return '<text x="214" y="' + y + '" font-size="12"' + (wt ? ' font-weight="700"' : '') + ' fill="' + (fill || '#14243a') + '">' + txt + '</text>'; };
-    return '<svg viewBox="0 0 400 200" width="396" height="198" role="img" aria-label="Column cross section with bars, link, hooks and cover">' +
+    return '<svg viewBox="0 0 400 200" width="396" height="198" role="img" aria-label="Column cross section with bars, stirrup, hooks and cover">' +
       '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + h + '" fill="#d9dcdf" stroke="#14243a" stroke-width="1"/>' +
       '<rect x="' + (x0 + c) + '" y="' + (y0 + c) + '" width="' + (w - 2 * c) + '" height="' + (h - 2 * c) + '" fill="none" stroke="#5d6b7c" stroke-dasharray="3 3" stroke-width=".8"/>' +
       '<rect x="' + (cx - ax) + '" y="' + (cy - az) + '" width="' + 2 * ax + '" height="' + 2 * az + '" rx="' + rc + '" fill="none" stroke="' + col + '" stroke-width="' + lw + '"/>' + tails + bars +
@@ -498,12 +511,15 @@
       '<text x="' + (x0 - 8) + '" y="' + cy + '" text-anchor="middle" font-size="11" fill="#14243a" transform="rotate(-90 ' + (x0 - 8) + ' ' + cy + ')">h = ' + s.h + ' mm</text>' +
       '<path d="M' + (hx + 3) + ' ' + (hy - 3) + ' L208 60" stroke="' + col + '" stroke-width=".8" fill="none"/>' +
       t(26, s.nb + 'Y' + s.dia + ', A<tspan font-size="9" dy="3">sc</tspan><tspan dy="-3"> = ' + fm(res.Asc, 0) + ' mm²</tspan>', 0, 1) +
-      t(45, 'R' + s.ld + ' links @ ' + s.ls + ' mm', col) + t(64, s.hook + '° hooks, 9Ø = ' + 9 * s.ld + ' mm', col) +
+      t(45, 'R' + s.ld + ' stirrups @ ' + s.ls + ' mm', col) + t(64, s.hook + '° hooks, 9Ø = ' + 9 * s.ld + ' mm', col) +
       t(83, 'cover ' + s.cover + ' mm (blue mark)', '#1E63B8') + t(102, 'ρ = ' + fm(res.rho, 2) + ' % of b × h') +
-      t(121, 'link cutting length ' + fm(res.cut.L_mm, 0) + ' mm', '#5d6b7c') + t(140, res.nl + ' links over ' + fm(s.lo / 1000, 1) + ' m', '#5d6b7c') + '</svg>';
+      t(121, 'stirrup cutting length ' + fm(res.cut.L_mm, 0) + ' mm', '#5d6b7c') + t(140, res.nl + ' stirrups over ' + fm(s.lo / 1000, 1) + ' m', '#5d6b7c') + '</svg>';
   }
   function checkOf(d, id) { return d.checks.filter(function (c) { return c.id === id; })[0]; }
   function formulas(res) {
+    // S4R R5: before Test nothing in the readout says pass or fail (no colours, no <= or >, no percentages)
+    var T = testedNow(), okc = function (b) { return T ? (b ? 'ok' : 'bad') : ''; };
+    var rel = function (ok, a, b) { return T ? (ok ? a : b) : ' vs '; };
     var t = task(), d = res.d, sl = res.sl, s = st;
     var rL = [
       ['G<sub>k</sub> = n × g<sub>k</sub>', s.n + ' storeys × ' + fm(s.gk, 0) + ' kN, loads from the floors above', fm(res.Gk, 1) + ' kN', ''],
@@ -514,7 +530,7 @@
     var rS = [
       stepRow(stepOf(d, 'Le'), (s.frame === 'braced' ? 'braced' : 'unbraced') + ', ends ' + s.top + ' (top) and ' + s.bot + ' (base), l<sub>o</sub> = ' + s.lo + ' mm'),
       stepRow(stepOf(d, 'LeD'), 'least dimension D = ' + sl.least_mm + ' mm'),
-      ['short if l<sub>e</sub> / D ≤ 12', shortC.label + ' (' + shortC.ref + ')' + chip('BS 8110: ' + sl.bsShortLimit + ', to confirm'), sl.short ? 'SHORT' : 'SLENDER', okc(sl.short)],
+      ['short if l<sub>e</sub> / D ≤ 12', shortC.label + ' (' + shortC.ref + ')' + chip('BS 8110: ' + sl.bsShortLimit + ', to confirm'), T ? (sl.short ? 'SHORT' : 'SLENDER') : fm(sl.LeOverD, 1) + ' vs 12', okc(sl.short)],
       stepRow(stepOf(d, 'r'), 'least radius of gyration'),
       stepRow(stepOf(d, 'Ler'), 'manual limit 40', okc(sl.LeOverR <= 40))
     ];
@@ -522,7 +538,7 @@
     // (T L4413-L4418, equation image at L4414; IS 456 working stress form). N is linear in those stresses, so the lab
     // shows Cr × N with Cr from calc.mjs. BS 8110 designs slender columns with additional moments (3.8.3) instead.
     if (!sl.short) rS.push(['C<sub>r</sub> = 1.25 − l<sub>e</sub>/(48b)', 'slender: the permissible stresses × C<sub>r</sub>, so N × C<sub>r</sub>' +
-      ' <span class="chip">manual</span>' + chip('BS 8110 uses added moments, to confirm', 'n'), fm(sl.Cr, 3), 'bad']);
+      ' <span class="chip">manual</span>' + chip('BS 8110 uses added moments, to confirm', 'n'), fm(sl.Cr, 3), okc(false)]);
     var tc = st.task < 2 ? chip('typical value, to confirm') : '';
     var rC = [
       stepRow(stepOf(d, 'Ag')),
@@ -530,22 +546,34 @@
       ['A<sub>c</sub> = A<sub>g</sub> − A<sub>sc</sub>', 'net concrete', fm(res.Ac, 0) + ' mm²', ''],
       ['N = 0.35f<sub>cu</sub>A<sub>c</sub> + 0.7f<sub>y</sub>A<sub>sc</sub>', 'f<sub>cu</sub> ' + s.fcu + ', f<sub>y</sub> ' + FY + ' N/mm²' + tc, fm(res.Ncap, 1) + ' kN', ''],
       stepRow(stepOf(d, 'Asc'), 'steel required for N<sub>u</sub>'),
-      ['A<sub>sc,prov</sub> ≥ A<sub>sc,req</sub>', '', fm(res.Asc, 0) + ' ≥ ' + fm(Math.max(0, res.AscReq), 0) + ' mm²', okc(res.ok.req)],
-      ['N<sub>u</sub> ≤ N' + (sl.short ? '' : ' × C<sub>r</sub>'), 'the column carries the load', fm(res.N, 0) + ' ≤ ' + fm(res.Nr, 0) + ' kN', okc(res.ok.cap) + ' hl']
+      ['A<sub>sc,prov</sub> ≥ A<sub>sc,req</sub>', '', fm(res.Asc, 0) + rel(res.ok.req, ' ≥ ', ' < ') + fm(Math.max(0, res.AscReq), 0) + ' mm²', okc(res.ok.req)],
+      ['N<sub>u</sub> ≤ N' + (sl.short ? '' : ' × C<sub>r</sub>'), 'the column carries the load', fm(res.N, 0) + rel(res.ok.cap, ' ≤ ', ' > ') + fm(res.Nr, 0) + ' kN', okc(res.ok.cap) + ' hl']
     ];
     var lr = res.lr, bs = chip('BS 8110, to confirm');
     var rD = [
-      ['0.4 % A<sub>c</sub> ≤ A<sub>sc</sub> ≤ 6 % A<sub>c</sub>', 'steel limits, A<sub>c</sub> taken as b × h (' + lr.ref + ')' + bs, fm(lr.AscMin_mm2, 0) + ' ≤ ' + fm(res.Asc, 0) + ' ≤ ' + fm(lr.AscMax_mm2, 0), okc(res.ok.rmin && res.ok.rmax)],
-      ['Ø<sub>link</sub> ≥ max(6, Ø/4)', 'links hold the bars (' + lr.ref + ')' + bs, s.ld + ' ≥ ' + fm(lr.linkDiaMin_mm, 0) + ' mm', okc(res.ok.ld)],
-      ['s ≤ 12 × Ø<sub>smallest</sub>', 'else the bars buckle between links (' + lr.ref + ')' + bs, s.ls + ' ≤ ' + fm(lr.linkSpacingMax_mm, 0) + ' mm', okc(res.ok.ls)],
+      ['0.4 % A<sub>c</sub> ≤ A<sub>sc</sub> ≤ 6 % A<sub>c</sub>', 'steel limits, A<sub>c</sub> taken as b × h (' + lr.ref + ')' + bs, fm(lr.AscMin_mm2, 0) + rel(res.ok.rmin, ' ≤ ', ' > ') + fm(res.Asc, 0) + rel(res.ok.rmax, ' ≤ ', ' > ') + fm(lr.AscMax_mm2, 0), okc(res.ok.rmin && res.ok.rmax)],
+      ['Ø<sub>stirrup</sub> ≥ max(6, Ø/4)', 'stirrups hold the bars (' + lr.ref + ')' + bs, s.ld + rel(res.ok.ld, ' ≥ ', ' < ') + fm(lr.linkDiaMin_mm, 0) + ' mm', okc(res.ok.ld)],
+      ['s ≤ 12 × Ø<sub>smallest</sub>', 'else the bars buckle between stirrups (' + lr.ref + ')' + bs, s.ls + rel(res.ok.ls, ' ≤ ', ' > ') + fm(lr.linkSpacingMax_mm, 0) + ' mm', okc(res.ok.ls)],
       ['hook 135°', 'tails anchored in the core; a 90° hook opens when the cover spalls' + chip('hook angle, to confirm'), s.hook + '°', okc(res.ok.hook)],
-      ['L = 2(A + B) + 2 × 9Ø − 3 × 2Ø − 2 × 3Ø', 'link cutting length, manual BBS (' + res.cut.ref + ')', fm(res.cut.L_mm, 0) + ' mm', '']
+      ['L = 2(A + B) + 2 × 9Ø − 3 × 2Ø − 2 × 3Ø', 'stirrup cutting length, manual BBS (' + res.cut.ref + ')', fm(res.cut.L_mm, 0) + ' mm', '']
     ];
-    U.fx({ sub: t.name + ' · live values', dg: section(st, res), groups: [
+    U.fx({ sub: t.name + (T ? ' · tested' : ' · live values'), dg: section(st, res, T), groups: [
       { h: 'Load from the floors above', rows: rL },
-      { h: 'Effective height and slenderness', p: res.uS, rows: rS },
-      { h: 'Capacity (column with symmetrical beams)', p: res.u, rows: rC },
-      { h: 'Detailing: steel limits and links', p: res.uL, rows: rD }] });
+      { h: 'Effective height and slenderness', p: T ? res.uS : undefined, rows: rS },
+      { h: 'Capacity (column with symmetrical beams)', p: T ? res.u : undefined, rows: rC },
+      { h: 'Detailing: steel limits and stirrups', p: T ? res.uL : undefined, rows: rD }] });
+    gauge(res);
+  }
+  // S4R R5: the capacity readout is closed at rest; it opens with the fx button (with the formulas) and shows no
+  // pass or fail before Test (neutral grey, no percentage, "vs" in place of <= or >)
+  function gauge(res) {
+    var rd = $('#read');
+    if (!U.fxOn || !res) { U.gauge(null); return; }
+    var T = testedNow(), rel = function (ok, a, b) { return T ? (ok ? a : b) : ' vs '; }, pc = T ? undefined : '–';
+    U.gauge([['Capacity', 'N<sub>u</sub> ' + fm(res.N, 0) + (T ? (res.ok.cap ? ' ≤ N ' : ' > N ') : ' vs N ') + fm(res.Nr, 0) + ' kN', res.u, pc],
+      ['Slenderness', 'l<sub>e</sub>/D ' + fm(res.sl.LeOverD, 1) + rel(res.sl.short, ' ≤ ', ' > ') + '12', res.uS, pc],
+      ['Stirrups', 's ' + st.ls + rel(res.ok.ls, ' ≤ ', ' > ') + '12Ø ' + fm(res.lsMax, 0) + ' · ' + st.hook + '°' + (T && !res.ok.hook ? ' hook opens' : ''), Math.min(res.uL, 999), pc]]);
+    if (rd) rd.classList.toggle('nt', !T);
   }
 
   // ---- draw (live)
@@ -554,14 +582,11 @@
     if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; }
     var res = compute(); ui.res = res;
     rebuild();
-    U.gauge([['Capacity', 'N<sub>u</sub> ' + fm(res.N, 0) + ' / N ' + fm(res.Nr, 0) + ' kN', res.u],
-      ['Slenderness', 'l<sub>e</sub>/D ' + fm(res.sl.LeOverD, 1) + ' ≤ 12', res.uS],
-      ['Links', 's ' + st.ls + ' ≤ 12Ø ' + fm(res.lsMax, 0) + ' · ' + st.hook + '°', Math.min(res.uL, 999)]]);
-    formulas(res);
+    formulas(res); // also the capacity readout (gauge), only while fx is open
     var t = task();
     $('#dlH').textContent = t.name;
     $('#dlG').textContent = t.id === 't50' ? 'Change anything. Make the column crush, bow and lose its bars, then make it carry the load (' + t.ref + ').'
-      : 'Given: ' + (t.n * t.gk) + ' kN dead, ' + (t.n * t.qk) + ' kN imposed, ' + t.b + ' × ' + t.h + ' mm, ' + (t.lo / 1000) + ' m, ' + (t.id === 't51' ? 'fcu 25 and fy 460 assumed (not given)' : 'fcu ' + t.fcu + ', beams 600 deep') + ' (' + t.ref + ').';
+      : 'Given: ' + (t.n * t.gk) + ' kN dead, ' + (t.n * t.qk) + ' kN imposed, ' + t.b + ' × ' + t.h + ' mm, ' + (t.lo / 1000) + ' m, ' + (t.id === 't51' ? 'fcu 25 and fy 460 assumed (not given)' : 'fcu ' + t.fcu + ', fy 460 assumed, beams 350 × 600') + ' (' + t.ref + ').';
     var vals = { n: st.n, gk: st.gk + ' kN', qk: st.qk + ' kN', b: st.b, h: st.h, lo: fm(st.lo / 1000, 1) + ' m', cover: st.cover, nb: st.nb, dia: 'Y' + st.dia, ld: 'R' + st.ld, ls: st.ls };
     Object.keys(vals).forEach(function (k) { $('#dlv_' + k).textContent = vals[k]; });
     $('#dlF').value = st.fcu; $('#dlFr').value = st.frame; $('#dlTp').value = st.top; $('#dlBt').value = st.bot;
@@ -572,7 +597,7 @@
     $('#dlN').innerHTML = 'N<sub>u</sub> = 1.4 × ' + fm(res.Gk, 0) + ' + 1.6 × ' + fm(res.Qk, 0) + ' = <b class="' + okc(res.ok.cap) + '" style="font-size:13px">' + fm(res.N, 0) + ' kN</b> <span style="font-size:12px;color:var(--muted)">capacity ' + fm(res.Nr, 0) + ' kN</span>';
     $('#dlS').innerHTML = 'β ' + fm(res.beta, 2) + ' · l<sub>e</sub> ' + fm(res.le / 1000, 2) + ' m · l<sub>e</sub>/D ' + fm(res.sl.LeOverD, 1) + '<b class="' + okc(res.ok.short) + '">' + (res.ok.short ? 'SHORT' : 'SLENDER') + '</b><span class="chip">β: BS 8110, to confirm</span>';
     var o = res.ok;
-    var chips = [['Capacity', o.cap], ['Short', o.short], ['Steel 0.4 to 6 %', o.rmin && o.rmax], ['Link Ø', o.ld], ['Spacing', o.ls], ['135° hook', o.hook]]
+    var chips = [['Capacity', o.cap], ['Short', o.short], ['Steel 0.4 to 6 %', o.rmin && o.rmax], ['Stirrup Ø', o.ld], ['Spacing', o.ls], ['135° hook', o.hook]]
       .map(function (c) { return '<span class="' + (c[1] ? 'ok' : '') + '">' + (c[1] ? '✓ ' : '✕ ') + c[0] + '</span>'; });
     if (st.task === 0) chips = chips.concat([['crush', 'Seen: crushing'], ['slender', 'Seen: slender bow'], ['links', 'Seen: bars buckle']].map(function (c) { return '<span class="' + (ui.seen[c[0]] ? 'ok' : 'n') + '">' + (ui.seen[c[0]] ? '✓ ' : '○ ') + c[1] + '</span>'; }));
     $('#dlC').innerHTML = chips.join('');
@@ -581,6 +606,7 @@
     leg.classList.toggle('show', ui.eye);
     U.banner(null); if (U.why) U.why(null);
     U.dirty = true;
+    v2('draw', res);
     U.emit('design', { pass: res.pass, task: st.task });
   }
   function refreshLocks() {
@@ -590,6 +616,11 @@
     LOCKED.forEach(function (k) {
       if (k.indexOf('dl') === 0) $('#' + k).disabled = lock || ui.busy;
       else box.querySelectorAll('button[data-k="' + k + '"]').forEach(function (b) { b.disabled = lock || ui.busy; });
+    });
+    box.querySelectorAll('button[data-k]').forEach(function (b) { // a stepper at its limit is disabled (gate 8a: no dead control)
+      var k = b.dataset.k, d = +b.dataset.d, L = LIM[k], list = k === 'dia' ? DIAS : k === 'nb' ? NBS : k === 'ld' ? LDS : null, v = st[k];
+      var atEnd = list ? (d < 0 ? list.indexOf(v) <= 0 : list.indexOf(v) >= list.length - 1) : L ? (d < 0 ? v <= L[0] : v >= L[1]) : false;
+      if (atEnd) b.disabled = true;
     });
   }
 
@@ -646,11 +677,39 @@
     ui.zoomed = true;
     return U.fly([tx + d[0] * dist, zc + d[1] * dist, d[2] * dist], [tx, zc, 0], ms || 900, 30);
   }
+  // S4R R2: the caption is the spoken line (say); the why card holds the cause chain step by step and the rule or
+  // formula and repeats no sentence of the narration (LINES); the red banner names the failure only (numbers in the card)
+  function chain(res) {
+    var m = res.mode, w = res.linkWhy, N = fm(res.N, 0) + ' kN', o = res.ok;
+    if (m === 'crush') return ['The floors above bring N<sub>u</sub> = ' + N + ' down the column.',
+      'This section, its concrete and its bars carry only N = ' + fm(res.Nr, 0) + ' kN.',
+      'The overloaded concrete splits along the bars; the cover bursts and falls off.',
+      'The core breaks on an inclined plane, the bars bow out between the stirrups and the part above drops.'].concat(o.ls ? [] : ['Also: the stirrups are further apart than 12Ø = ' + fm(res.lsMax, 0) + ' mm.']);
+    if (m === 'buckle') return ['l<sub>e</sub>/D = ' + fm(res.sl.LeOverD, 1) + ' is more than 12, so this column counts as slender.',
+      'A slender column carries only C<sub>r</sub> × N = ' + fm(res.Nr, 0) + ' kN, less than N<sub>u</sub> = ' + N + '.',
+      'Under that load it moves sideways at mid height; the sideways bow adds bending.',
+      'The outer (convex) face cracks open and the inner (concave) face crushes.'];
+    if (m === 'links' && w === 'hook') return ['Each stirrup ends in 90° hooks that lie in the cover.',
+      'Under the load the cover splits and breaks away at the corner.',
+      'Nothing holds the hook any more, so it straightens and the stirrup opens.',
+      'The bars are free: they bend outward and the core crushes.'];
+    if (m === 'links' && w === 'spacing') return ['The stirrups are ' + st.ls + ' mm apart; the rule allows at most 12Ø = ' + fm(res.lsMax, 0) + ' mm.',
+      'Between two stirrups each bar is free over too long a length.',
+      'Under the load each bar bends out there, like a strut.',
+      'The bent bars push the cover off and the core crushes.'];
+    if (m === 'links' && w === 'thin') return ['R' + st.ld + ' stirrups are thinner than a quarter of the bar: Ø/4 = ' + fm(res.ldMin, 0) + ' mm.',
+      'Under the load the bars push outward on the stirrups.',
+      'The thin stirrups stretch and give way.',
+      'Each bar bends out between two stirrups and the cover breaks away.'];
+    if (m === 'steel') return ['The bars are ' + fm(res.rho, 2) + ' % of the section; the rule asks for 0.4 to 6 %.',
+      res.rho < 0.4 ? 'With so little steel the column has no reserve when the load is uneven or the concrete creeps.' : 'With so much steel the concrete cannot be placed and compacted round the bars.'];
+    return null;
+  }
   function callout(t, b, eq, tag) {
-    // short banner (name, then the numbers) so it does not cover the step prompt; the cause goes in the why card
-    var ci = t.indexOf(': ');
-    U.banner({ t: ci > 0 ? t.slice(0, ci) : t, b: ci > 0 ? t.slice(ci + 2) : '' });
-    if (U.why) U.why({ k: 'WHY IT HAPPENED', t: t, eq: eq, line: b, tag: tag });
+    var ci = t.indexOf(': '), res = ui.res, ch = res && res.mode ? chain(res) : null;
+    U.banner({ t: ci > 0 ? t.slice(0, ci) : t, b: '' });
+    var line = ch ? ch.map(function (x, i) { return '<span class="cs"><b>' + (i + 1) + '</b>' + x + '</span>'; }).join('') : b;
+    if (U.why) U.why({ k: 'WHY IT HAPPENED', t: t, eq: eq, line: line, tag: tag });
   }
   async function test() {
     var tk0 = st.task; // delta review L4: a step change during Test must not count the result for the other step
@@ -661,18 +720,22 @@
     try {
       U.banner(null); U.stopSay();
       ui.zoomed = false; frame(450); await U.wait(460);
+      v2('testStart', A, res);
       U.sfx('thud', 0.5);
       // 1. the load comes on: the arrow grows, the column shortens a little (drawn exaggerated)
       await U.anim(950, function (t) {
         U.clear(arrows); drawLoads(A, res, t, null); if (B) drawLoads(B, ui.cres, t, null);
         deform(A, Object.assign({}, REST, { sq: 0.004 * t * Math.min(1.3, res.N / res.Nr) }));
         if (B) deform(B, Object.assign({}, REST, { sq: 0.004 * t * ui.cres.N / ui.cres.Nr }));
-        chevrons(A, res.N / res.Nr * t, t * 900); if (B) chevrons(B, ui.cres.N / ui.cres.Nr * t, t * 900);
+        if (m && m !== 'slender' && m !== 'steel') chevrons(A, res.N / res.Nr * t, t * 900); // V2-03: cue only when it fails
       });
       var H = A.H, y0 = A.y0, mid = y0 + H / 2, hl = A.hookLink, zone = [A.links[A.links.indexOf(hl) - 1].position.y, hl.position.y];
       ui.failed = !!m && m !== 'slender' && m !== 'steel';
       var toEye = function () { if (ui.failed && !ui.eye) { ui.eye = true; setEye(A, true); if (B) setEye(B, true); leg.classList.add('show'); U.toolOn && U.toolOn('eye', true); detailLabels(A); } };
-      if (m === 'crush') {
+      if (V2X.fail && ui.failed) { // v2fail.js draws the failure event (V2-02); the seen flags stay here
+        await V2X.fail(A, res, m, { zone: zone, toEye: toEye, callout: callout, say: say, closeZone: closeZone });
+        if (m === 'crush') ui.seen.crush = true; else if (m === 'buckle') ui.seen.slender = true; else if (m === 'links') ui.seen.links = true;
+      } else if (m === 'crush') {
         // the section is too small for Nu: the concrete crushes in the upper half, the bars bow out between links
         var cz = [y0 + H * 0.56, y0 + H * 0.76], ch = spallChunks(A, cz);
         U.sfx('crack');
@@ -685,7 +748,7 @@
         cracks(A, cz[0] - 0.15, cz[1] + 0.15, A.h / 2 + 0.004, false);
         U.impact([A.g.position.x, (cz[0] + cz[1]) / 2, A.h / 2], { sfx: 'fail', size: 0.5 });
         U.label('bw', [A.g.position.x + A.b / 2, (cz[0] + cz[1]) / 2, A.h / 2], 'crushes, bars bow out (exaggerated)', 'bad', 5);
-        callout('Crushing: N<sub>u</sub> ' + fm(res.N, 0) + ' kN &gt; N ' + fm(res.Nr, 0) + ' kN', 'The section is overloaded. Add steel, enlarge the section or use a stronger concrete.', 'N = 0.35f<sub>cu</sub>A<sub>c</sub> + 0.7f<sub>y</sub>A<sub>sc</sub>', 'manual');
+        callout('Crushing: N<sub>u</sub> ' + fm(res.N, 0) + ' kN &gt; N ' + fm(res.Nr, 0) + ' kN', 'The section is overloaded. Add steel, enlarge the section or use a stronger concrete.' + (res.ok.ls ? '' : ' The stirrups are also too far apart.'), 'N = 0.35f<sub>cu</sub>A<sub>c</sub> + 0.7f<sub>y</sub>A<sub>sc</sub>', 'manual');
         ui.seen.crush = true; say('s4d02');
       } else if (m === 'buckle') {
         // slender: smooth bow at mid height (drawn exaggerated), then crushing inside the bow and cracks outside
@@ -709,15 +772,15 @@
         });
         await U.wait(700); toEye(); failCue(A, zone, why === 'hook'); await closeZone(A, zone);
         U.impact([A.g.position.x, (zone[0] + zone[1]) / 2, A.h / 2], { sfx: 'fail', size: 0.45 });
-        U.label('bw', [A.g.position.x + A.b / 2 + 0.04, (zone[0] + zone[1]) / 2, A.h / 2], why === 'hook' ? '90° hook opens, bars buckle (drawn exaggerated)' : why === 'thin' ? 'thin link stretches, bars buckle (drawn exaggerated)' : 'bars buckle between links (drawn exaggerated)', 'bad', 5);
+        U.label('bw', [A.g.position.x + A.b / 2 + 0.04, (zone[0] + zone[1]) / 2, A.h / 2], why === 'hook' ? '90° hook opens, bars buckle (drawn exaggerated)' : why === 'thin' ? 'thin stirrup stretches, bars buckle (drawn exaggerated)' : 'bars buckle between stirrups (drawn exaggerated)', 'bad', 5);
         if (why === 'hook') {
-          callout('The 90° hooks open', 'With the cover gone, a 90° hook has nothing to hold it. The link opens and the bars buckle out.', 'hook 135°, tails 9Ø into the core', 'hook angle to confirm');
+          callout('The 90° hooks open', 'With the cover gone, a 90° hook has nothing to hold it. The stirrup opens and the bars buckle out.', 'hook 135°, tails 9Ø into the core', 'hook angle to confirm');
           say('s4d05');
         } else if (why === 'spacing') {
-          callout('Links too far apart: s ' + st.ls + ' &gt; 12Ø = ' + fm(res.lsMax, 0) + ' mm', 'The bars buckle outward between the links and push the cover off.', 's ≤ 12 × smallest bar', 'BS 8110, to confirm');
+          callout('Stirrups too far apart: s ' + st.ls + ' &gt; 12Ø = ' + fm(res.lsMax, 0) + ' mm', 'The bars buckle outward between the stirrups and push the cover off.', 's ≤ 12 × smallest bar', 'BS 8110, to confirm');
           say('s4d04');
         } else {
-          callout('Links too thin: R' + st.ld + ' &lt; Ø/4 = ' + fm(res.ldMin, 0) + ' mm', 'The thin link stretches, so the bars buckle outward.', 'Ø<sub>link</sub> ≥ max(6, Ø/4)', 'BS 8110, to confirm');
+          callout('Stirrups too thin: R' + st.ld + ' &lt; Ø/4 = ' + fm(res.ldMin, 0) + ' mm', 'The thin stirrup stretches, so the bars buckle outward.', 'Ø<sub>stirrup</sub> ≥ max(6, Ø/4)', 'BS 8110, to confirm');
           say('s4d06');
         }
         ui.seen.links = true;
@@ -739,6 +802,9 @@
           if (U.why) U.why({ k: 'WHY IT DOES NOT COUNT', t: 'Holds, but not for this task', line: 'This task counts only with its own values: ' + (tg.n * tg.gk) + ' kN dead and ' + (tg.n * tg.qk) + ' kN imposed, ' + tg.b + ' × ' + tg.h + ' mm, ' + (tg.lo / 1000) + ' m, fcu ' + tg.fcu + '.', tag: task().ref });
         }
       }
+      if (st.task === tk0) ui.last = { sig: sigOf(st), pass: !!res.pass, mode: m, why: res.linkWhy, task: tk0 };
+      v2('testEnd', A, res, ui.failed);
+      formulas(res); // S4R R5: the readout now shows the tested result
       if (B && m) U.label('cmC', [B.g.position.x, B.slabY + 0.3, 0.6], 'holds under the same load', 'ok', 6);
       draw0Chips();
       var seenAll = !!(ui.seen.crush && ui.seen.slender && ui.seen.links);
@@ -776,7 +842,7 @@
     if (U.toolOn) U.toolOn('eye', ui.eye); U.dirty = true; U.emit('eye');
   }
   // owner feedback 3: labels sit beside the column (never on it), with a leader line to the spot (cues.js layout)
-  CUES.avoid(['#dl', '#ulg']);
+  CUES.avoid(['#dl', '#ulg', '#v3card', '#v3rail']); // v3: the instruction card and the rail
   CUES.busy(function () { return ui.busy; });
   CUES.members(function () {
     return [COL, CMP].filter(Boolean).map(function (A) {
@@ -801,6 +867,14 @@
     },
     test: function () { return test(); }
   };
+  window.__S4 = { E: E, U: U, R: R, V: V, C: C, M: M, MAT: MAT, W: W, FT: FT, st: st, ui: ui, tasks: TASKS, LIM: LIM,
+    DIAS: DIAS, NBS: NBS, LDS: LDS, X: V2X,
+    on: function (ev, f) { (V2ON[ev] = V2ON[ev] || []).push(f); },
+    col: function () { return COL; }, cmp: function () { return CMP; }, compute: compute, preset: preset, draw: draw,
+    req: function () { req(); }, frame: function (ms) { return frame(ms); }, test: function () { return test(); },
+    eye: function () { eyeTool(); }, bump: bump, say: say, lines: LINES, groups: { arrows: arrows, ghosts: ghosts },
+    deform: deform, REST: REST, failZone: failZone, barPos: barPos, task: task, givenOk: givenOk, testedNow: testedNow, sigOf: sigOf };
+  (function () { var sf = U.showFx; U.showFx = function (on) { sf(on); gauge(ui.res); }; })(); // R5: the readout follows fx
   U.cfg.praise = LINES.s4d12;
   U.cfg.labelMax = 8;
   var tt = $('#ttlT') || $('#ttl b'); if (tt) tt.textContent = 'Column design';
@@ -808,15 +882,15 @@
 
   var steps = [
     { t: 'Task 50', prompt: 'Make the column crush, bow and lose its bars',
-      enter: function () { preset(0); ui.seen = {}; ui.failed = false; ui.tested = false; ui.cmp = false; draw(); frame(900); say('s4d01'); },
+      enter: function () { preset(0); ui.seen = {}; ui.failed = false; ui.tested = false; ui.last = null; ui.cmp = false; draw(); frame(900); say('s4v01').then(function () { if (U.idx === 0 && !ui.busy && !ui.tested) say('s4d01'); }); }, // v2 scene intro, then the task
       test: function (ev, d) { return ev === 'test' && d && d.task === 0 && d.seenAll; },
       after: function () { ui.done[0] = true; say('s4d09'); } },
-    { t: 'Task 51', prompt: 'Design the bars and links for Task 51, then press Test',
-      enter: function () { preset(1); ui.failed = false; ui.tested = false; ui.cmp = false; draw(); frame(900); say('s4d10'); },
+    { t: 'Task 51', prompt: 'Design the bars and stirrups for Task 51, then press Test',
+      enter: function () { preset(1); ui.failed = false; ui.tested = false; ui.last = null; ui.cmp = false; draw(); frame(900); say('s4d10'); },
       test: function (ev, d) { return ev === 'test' && d && d.task === 1 && d.pass && d.given && loadsOk(); },
       after: function () { ui.done[1] = true; } },
     { t: 'Task 52', prompt: 'Design the column for Task 52, then press Test',
-      enter: function () { preset(2); ui.failed = false; ui.tested = false; ui.cmp = false; draw(); frame(900); say('s4d11'); },
+      enter: function () { preset(2); ui.failed = false; ui.tested = false; ui.last = null; ui.cmp = false; draw(); frame(900); say('s4d11'); },
       test: function (ev, d) { return ev === 'test' && d && d.task === 2 && d.pass && d.given && loadsOk(); },
       after: function () { ui.done[2] = true; } }
   ];

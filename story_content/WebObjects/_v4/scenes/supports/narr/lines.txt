@@ -1,0 +1,3 @@
+# Supports (v4, Unit 2): Imani voice, one clip per step; captions are the same text. KEY | text
+s1 | A roller lets the beam slide and turn. A pin lets it turn. A fixed end lets nothing move.
+s2 | Pick a support for each end. The beam must stay put, and still be free to grow.

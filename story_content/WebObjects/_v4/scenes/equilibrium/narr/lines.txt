@@ -1,0 +1,3 @@
+# Equilibrium (v4, Unit 3): Imani voice, one clip per step; captions are the same text with the figures. KEY | text
+e1 | Every push gets an equal push back. Cut the beam anywhere: forces inside hold each piece still.
+e2 | Set the push at each end. The beam stays still only when forces and turning both balance.

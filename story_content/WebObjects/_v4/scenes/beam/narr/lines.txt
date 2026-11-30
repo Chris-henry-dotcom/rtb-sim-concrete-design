@@ -1,0 +1,5 @@
+# Beam (v4, Unit 4): Imani voice, one clip per step; captions are the same text. KEY | text
+s1 | Bottom bars take the pull. Top bars hold the cage. Stirrups tie it and take the shear.
+s2 | Load on. The top is squeezed, the bottom is pulled, most of all at mid span.
+s3 | Choose the bottom bars. Too little steel and the bars stretch, cracks open and the beam sags.
+s4 | Now the stirrups. Too far apart and a slanting crack breaks the beam near its support, without warning.

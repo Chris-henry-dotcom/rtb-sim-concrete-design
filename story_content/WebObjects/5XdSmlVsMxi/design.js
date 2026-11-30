@@ -34,15 +34,21 @@
 
   // ---- voice: Imani lines (fix/voice/requests-L1.txt). Until a clip is in narr/, the caption and the signer run
   // from the text and no audio file is requested. Add a key to CLIPS when its mp3 and words.json arrive.
-  var CLIPS = { s5d01: 1, s5d02: 1, s5d03: 1, s5d04: 1, s5d06: 1, s5d07: 1, s5d08: 1, s5d09: 1, s5d10: 1 };
+  var CLIPS = { s5v01: 1, s5v02: 1, s5v03: 1, s5v04: 1, s5v05: 1, s5d01: 1, s5d02: 1, s5d03: 1, s5d04: 1, s5d06: 1, s5d07: 1, s5d08: 1, s5d09: 1, s5d10: 1 };
   var LINES = {
+    // v2 clips (Imani, VOICE DONE 02:33Z): s5v01 the scene intro, s5v02..s5v05 the failure sentences (v2fail.js)
+    s5v01: 'This is the footing under our ground floor column. The whole building above pushes down on it, and it spreads that load into the soil. Choose its width, its thickness and its bottom bars, then test it.',
+    s5v02: 'The footing was too small, so the pressure passed what the soil can carry and it sank.',
+    s5v03: 'The footing was too thin, so the column punched a cone of concrete through it.',
+    s5v04: 'The footing was too thin to carry the shear across its width, so it cracked straight through.',
+    s5v05: 'The soil pushed the footing up on both sides, so it bent and cracked under the column.',
     s5d01: 'This footing is the worked example from the manual. Change the building, the soil and the footing, and watch the forces. Then press Test.',
     s5d02: 'It stands. The soil pressure is below the safe bearing pressure, and the footing passes bending and punching.',
     s5d03: 'Task fifty five. One thousand kilonewtons dead load and three hundred and fifty imposed, on a four hundred millimetre column. Design the footing so that every check passes, then test it.',
     s5d04: 'Well designed. Every check passes for task fifty five, and the footing stands.',
     s5d06: 'Punching shear. The column pushes a cone of concrete through the footing. Make the footing thicker.',
     s5d07: 'The footing bends too much. Cracks open under the face of the column. Add steel or make the footing thicker.',
-    s5d08: 'Lab one is done. You designed a footing that the soil can carry.',
+    s5d08: 'Lab two is done. You designed a footing that the soil can carry.',
     s5d09: 'Shear. A diagonal crack runs through the footing, a little way out from the column face. Make the footing thicker.',
     s5d10: 'The soil is overloaded. The pressure is higher than the soil can carry, so the footing sinks into the ground. Make the footing wider.'
   };
@@ -58,6 +64,15 @@
   var st = { task: 0, soil: 'task', sw: true, n: d0.n, gk: d0.gk, qk: d0.qk, B: 2.25, h: 500, cover: 50, dia: 16, s: 250 };
   var ui = { raf: 0, busy: false, res: null, stoodTask: {}, done: [false, false], cmp: false, fail: null };
   function task() { return TASKS[st.task]; }
+  // S4R R1/R5 (copied for S5): the last Test belongs to one design; any change makes the design untested again, and
+  // nothing shows a pass, a fail or a percentage until it is tested
+  function sigOf(s) { return JSON.stringify([s.task, s.soil, !!s.sw, s.n, s.gk, s.qk, s.B, s.h, s.cover, s.dia, s.s]); }
+  function testedNow() { return !!(ui.last && ui.last.sig === sigOf(st)); }
+  // ---- v2 seam (fix/BRIEF-v2-cdlab.md section 3): v2scene.js, v2look.js, v2fail.js, v2ui.js, v2qa.js hook in through
+  // window.__S5 (loaded after this file). v2('event', ...) calls every handler; an override V2X.<name> replaces a step.
+  // V2X.declutter (set by v2ui.js) drops the old permanent overlays: load arrows, value pills, cues, pressure colours.
+  var V2X = {}, V2ON = {};
+  function v2(ev, a, b, c) { (V2ON[ev] || []).forEach(function (f) { try { f(a, b, c); } catch (e) { console.error('v2 ' + ev, e); } }); }
   // Review L1 (HIGH): a task counts only with the task's own building loads and self-weight setting.
   function loadsOk() { var t = TASKS[st.task]; return st.n === t.n && Math.abs(st.gk - t.gk) < 1e-6 && Math.abs(st.qk - t.qk) < 1e-6 && !!st.sw === !!t.sw; }
 
@@ -202,10 +217,11 @@
     else if (key === 'n') { st.n = clamp(st.n + dir, LIM.n[0], LIM.n[1]); }
     else { var L = LIM[key]; st[key] = clamp(Math.round((st[key] + dir * L[2]) / L[2]) * L[2], L[0], L[1]); }
     req();
+    v2('change', key, st[key]);
   }
   box.addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (b) bump(b.dataset.k, +b.dataset.d); });
   var marking = false;
-  slider.addEventListener('input', function () { if (ui.busy) return; if (!marking) { U.mark(); marking = true; } st.B = Math.round(+slider.value * 100) / 100; req(); });
+  slider.addEventListener('input', function () { if (ui.busy) return; if (!marking) { U.mark(); marking = true; } st.B = Math.round(+slider.value * 100) / 100; req(); v2('change', 'B', st.B); });
   slider.addEventListener('change', function () { marking = false; });
   $('#dlS').addEventListener('change', function () { U.mark(); st.soil = this.value; req(); });
   $('#dlT').addEventListener('click', function () { test(); });
@@ -218,7 +234,7 @@
   var cg = new R.Group(); U.G.add(cg);           // teaching cues (pulses, bulb, tension lines, chevrons, glow)
   var kg = new R.Group(); U.G.add(kg);           // Compare: outline of the correct design
   var ins = new R.Group(); ins.position.y = -FB; G.footing.add(ins); // See inside: moves with the footing
-  function shot() { return { box: new R.Box3(I(-2.3, -2.9, -1.9), I(2.3, 3.4, 2.0)), dir: [0.3, 0.27, 0.92], fov: 30, focus: [G.footing, G.pressure, G.cracks, fa, cg, ins] }; }
+  function shot() { if (V2X.shot) return V2X.shot(); return { box: new R.Box3(I(-2.3, -2.9, -1.9), I(2.3, 3.4, 2.0)), dir: [0.3, 0.27, 0.92], fov: 30, focus: [G.footing, G.pressure, G.cracks, fa, cg, ins] }; }
   function colScale() {
     var sc = task().col / 400; // the scene column is 400 mm; scale it to the task's column
     G.column.traverse(function (m) {
@@ -244,6 +260,7 @@
         E.Zn(I(a, FB + cv + 1.5 * phi, -B / 2 + cv), I(a, FB + cv + 1.5 * phi, B / 2 - cv), rr, steel, 6);
       }
     });
+    if (V2X.declutter) { hideOldMat(); v2('inside', ins, res, failing); return; } // V2-01/V2-03: v2look draws See inside
     // utilisation gradient (bending): largest at the column faces, nothing at the free edges (cantilever from the face)
     var g = new R.PlaneGeometry(B - 0.02, B - 0.02, 28, 28); g.rotateX(-Math.PI / 2);
     var pos = g.attributes.position, cols = [], ub = Math.min(2, res.uB / 100);
@@ -289,6 +306,7 @@
   }
   function buildCues(res) {
     U.clear(cg);
+    if (V2X.declutter) { CUE.pulses = []; CUE.rings = []; CUE.squeeze = null; U.unlabel('cause'); return; } // V2-03: no cues at rest
     var B = st.B, c = task().col / 1000, ft = FB + st.h / 1000, top = S.colTop(), uMax = governing(res).u / 100;
     var col = colorU(Math.min(1.2, uMax)).getHex();
     CUE.pulses = []; CUE.rings = [];
@@ -396,11 +414,12 @@
       return [s.formula, s.label + ' (' + s.ref + ')' + chip(s.chip, s.note), fv(s), cls && cls[s.id] || ''];
     });
   }
-  function ckRow(formula, c, value, ok) { return [formula, c.label + ' (' + c.ref + ')' + chip(c.chip, c.note), value, ok ? 'ok' : 'bad']; }
-  function okc(b) { return b ? 'ok' : 'bad'; }
+  function ckRow(formula, c, value, ok) { return [formula, c.label + ' (' + c.ref + ')' + chip(c.chip, c.note), value, okc(ok)]; }
+  function okc(b) { return testedNow() ? (b ? 'ok' : 'bad') : ''; }
+  function rel(ok, a, b) { return testedNow() ? (ok ? a : b) : ' vs '; }
   function diagram(res) {
     // soil pressure under the footing vs allowable (uniform, T L4810-L4811)
-    var q = res.r.qreal_kPa, qa = res.qa, sc = 70 / Math.max(q, qa), w = 180, x0 = 30, y0 = 30, col = res.ok.bearing ? '#16A34A' : '#DC2626';
+    var q = res.r.qreal_kPa, qa = res.qa, sc = 70 / Math.max(q, qa), w = 180, x0 = 30, y0 = 30, col = !testedNow() ? '#5d6b7c' : res.ok.bearing ? '#16A34A' : '#DC2626'; // S4R R5: grey before Test
     var hq = q * sc, ha = qa * sc, arr = '';
     var yq = y0 + 6 + hq, ya = y0 + ha - 1;
     if (Math.abs(yq - ya) < 13) { if (yq >= ya) yq = ya + 13; else ya = yq + 13; }
@@ -422,23 +441,36 @@
     var rS = rowsOf(['Amin', 'side', 'B', 'qreal', 'qu'], r, { qreal: okc(res.ok.bearing) + ' hl' });
     var soilTxt = st.soil === 'task' ? (st.task === 1 ? 'Soil not stated in the task' : 'Soil of the task') + ', safe bearing pressure (' + so.ref + ')'
       : so.type + ', ' + so.range + ' kN/m², the lab uses ' + so.value_kPa + ' (' + so.ref + ')';
-    rS.splice(4, 0, ['q ≤ q<sub>a</sub>', soilTxt + chip(so.chip), fm(r.qreal_kPa, 1) + ' ≤ ' + res.qa + ' kN/m²', okc(res.ok.bearing)]);
+    rS.splice(4, 0, ['q ≤ q<sub>a</sub>', soilTxt + chip(so.chip), fm(r.qreal_kPa, 1) + rel(res.ok.bearing, ' ≤ ', ' > ') + res.qa + ' kN/m²', okc(res.ok.bearing)]);
     var rM = rowsOf(['a', 'M', 'd', 'K', 'z', 'zd', 'x', 'k', 'As', 'AsM', 'Asmin'], r, { M: 'hl', K: okc(res.ok.k), AsM: 'hl' });
     rM.push(ckRow('K ≤ K\' = 0.156', ck.k, fm(res.f.K, 3), res.ok.k));
     rM.push(['A<sub>s,prov</sub> = A<sub>b</sub> × 1000 / s', 'Ø' + st.dia + ' at ' + st.s + ' mm, needs max(A<sub>s</sub>/B, A<sub>s,min</sub>) = ' + fm(r.As_design_mm2PerM, 0) + ' mm²/m' + chip('manual'), fm(res.AsProv, 0) + ' mm²/m', okc(res.ok.steel)]);
-    rM.push(['s ≤ min(3d, 300), clear ≥ 75', 'spacing rules' + chip('manual'), st.s + ' ≤ ' + fm(res.maxS, 0) + ' mm', okc(res.ok.spacing)]);
+    rM.push(['s ≤ min(3d, 300), clear ≥ 75', 'spacing rules' + chip('manual'), st.s + rel(res.ok.spacing, ' ≤ ', ' > ') + fm(res.maxS, 0) + ' mm', okc(res.ok.spacing)]);
     var rP = rowsOf(['u0', 'v0', 'v0max', 'u1', 'V1', 'v1'], r, { v0: okc(res.ok.v0), v1: okc(res.ok.punch) });
     var vcs = res.vcT.step;
     rP.push([vcs.formula, vcs.label + ' with your bars, ' + fm(res.AsProv, 0) + ' mm²/m (' + vcs.ref + ')' + chip(vcs.chip, vcs.note), fv(vcs), okc(res.ok.punch)]);
-    rP.push(['v < v<sub>c</sub> at 1.5d', (ck.punch ? ck.punch.label + ' (' + ck.punch.ref + ')' : 'punching at 1.5d') + chip('manual'), fm(r.v1_MPa, 3) + ' < ' + fm(res.vc, 3), okc(res.ok.punch)]);
+    rP.push(['v < v<sub>c</sub> at 1.5d', (ck.punch ? ck.punch.label + ' (' + ck.punch.ref + ')' : 'punching at 1.5d') + chip('manual'), fm(r.v1_MPa, 3) + rel(res.ok.punch, ' < ', ' ≥ ') + fm(res.vc, 3), okc(res.ok.punch)]);
     var rV = rowsOf(['Vs', 'vs'], r, { vs: okc(res.ok.shear) });
-    if (ck.shear1) rV.push(ckRow('v < v<sub>c</sub>', ck.shear1, fm(r.vShear_MPa, 3) + ' < ' + fm(res.vc, 3), res.ok.shear));
-    U.fx({ sub: t.name + ' · fcu ' + t.fcu + ', fy ' + t.fy + ' N/mm² · live values', dg: diagram(res), groups: [
+    if (ck.shear1) rV.push(ckRow('v < v<sub>c</sub>', ck.shear1, fm(r.vShear_MPa, 3) + rel(res.ok.shear, ' < ', ' ≥ ') + fm(res.vc, 3), res.ok.shear));
+    var T = testedNow(); // S4R R5: no percentage chips and no pass or fail colour before Test
+    U.fx({ sub: t.name + ' · fcu ' + t.fcu + ', fy ' + t.fy + ' N/mm² · ' + (T ? 'tested' : 'live values'), dg: diagram(res), groups: [
       { h: 'Loads down the load path', rows: rB },
-      { h: 'Footing size and soil pressure', p: res.uS, rows: rS },
-      { h: 'Bending at the column face', p: res.uB, rows: rM },
-      { h: 'Punching shear', p: res.uP, rows: rP },
-      { h: 'One way shear at d from the column face', p: res.uV, rows: rV }] });
+      { h: 'Footing size and soil pressure', p: T ? res.uS : undefined, rows: rS },
+      { h: 'Bending at the column face', p: T ? res.uB : undefined, rows: rM },
+      { h: 'Punching shear', p: T ? res.uP : undefined, rows: rP },
+      { h: 'One way shear at d from the column face', p: T ? res.uV : undefined, rows: rV }] });
+    gauge(res);
+  }
+  // S4R R5: the readout is closed at rest; it opens with the fx button and shows no pass or fail before Test
+  // (neutral grey, no percentage, "vs" in place of <= or >)
+  function gauge(res) {
+    var rd = $('#read');
+    if (!U.fxOn || !res) { U.gauge(null); return; }
+    var r = res.r, T = testedNow(), pc = T ? undefined : '–';
+    U.gauge([['Soil pressure', 'q ' + fm(r.qreal_kPa, 0) + rel(res.ok.bearing, ' ≤ ', ' > ') + res.qa + ' kN/m²', res.uS, pc],
+      ['Bending', 'A<sub>s</sub> ' + fm(r.As_design_mm2PerM, 0) + ' needed vs ' + fm(res.AsProv, 0) + ' mm²/m', res.uB, pc],
+      ['Punching, shear', 'v ' + fm(r.v1_MPa, 3) + (r.vShear_MPa === null ? '' : ', ' + fm(r.vShear_MPa, 3)) + ' vs v<sub>c</sub> ' + fm(res.vc, 3), Math.max(res.uP, res.uV), pc]]);
+    if (rd) rd.classList.toggle('nt', !T);
   }
 
   // ---- draw
@@ -457,17 +489,17 @@
     // load path: column load N at the top, Nu into the footing
     U.clear(fa);
     var top = S.colTop(), ft = FB + st.h / 1000;
-    arrow(top + 1.1, top + 0.06, 0xDC2626, 0.035);
-    arrow(ft + 0.75, ft + 0.03, 0xDC2626, 0.03);
-    U.label('nA', [0, top + 1.25, 0], 'N ' + fm(r.N_kN, 0) + ' kN (' + st.n + ' storeys)', 'bad', 5);
-    U.label('nU', [0.35, ft + 0.5, task().col / 2000 + 0.1], 'N<sub>u</sub> ' + fm(r.Pu_kN, 0) + ' kN · M ' + fm(r.M_kNm, 0) + ' kNm', 'm', 4);
+    if (V2X.declutter) { U.clear(G.cracks); G.pressure.visible = false; U.unlabel('nA'); U.unlabel('nU'); }
+    else {
+      arrow(top + 1.1, top + 0.06, 0xDC2626, 0.035);
+      arrow(ft + 0.75, ft + 0.03, 0xDC2626, 0.03);
+      U.label('nA', [0, top + 1.25, 0], 'N ' + fm(r.N_kN, 0) + ' kN (' + st.n + ' storeys)', 'bad', 5);
+      U.label('nU', [0.35, ft + 0.5, task().col / 2000 + 0.1], 'N<sub>u</sub> ' + fm(r.Pu_kN, 0) + ' kN · M ' + fm(r.M_kNm, 0) + ' kNm', 'm', 4);
+    }
     drawInside(res, null);
     buildCues(res);
     drawCompare(res);
-    U.gauge([['Soil pressure', 'q = ' + fm(r.N_kN, 0) + ' / ' + fm(B, 2) + '² = ' + fm(r.qreal_kPa, 1) + ' kN/m²', res.uS, fm(r.qreal_kPa, 0) + ' / ' + res.qa],
-      ['Bending', 'A<sub>s</sub> ' + fm(r.As_design_mm2PerM, 0) + ' / ' + fm(res.AsProv, 0) + ' mm²/m', res.uB],
-      ['Punching, shear', 'v ' + fm(r.v1_MPa, 3) + (r.vShear_MPa === null ? '' : ', ' + fm(r.vShear_MPa, 3)) + ' / v<sub>c</sub> ' + fm(res.vc, 3), Math.max(res.uP, res.uV)]]);
-    formulas(res);
+    formulas(res); // and the readout (gauge), closed at rest
     // panel
     var t = task();
     $('#dlH').textContent = t.name;
@@ -487,6 +519,7 @@
       ['Spacing', o.spacing], ['v at face', o.v0], ['Punching 1.5d', o.punch], ['Shear at d', o.shear]].map(function (c) { return '<span class="' + (c[1] ? 'ok' : '') + '">' + (c[1] ? '✓ ' : '✕ ') + c[0] + '</span>'; }).join('');
     U.banner(null); U.why && U.why(null);
     U.dirty = true;
+    v2('draw', res);
     U.emit('design', { pass: res.pass, task: st.task });
   }
 
@@ -504,20 +537,28 @@
     if (ui.busy) return;
     if (ui.raf) { cancelAnimationFrame(ui.raf); draw(); }
     var res = ui.res, r = res.r, top = S.colTop(), ft = FB + st.h / 1000;
-    var tk = st.task, sl = st.soil, okLoads0 = loadsOk(), okSoil0 = soilOk();
+    var tk = st.task, sl = st.soil, okLoads0 = loadsOk(), okSoil0 = soilOk(), sig0 = sigOf(st), scoped = null;
     setBusy(true);
     try {
       U.banner(null);
-      await U.shot(shot(), 500);
-      U.sfx('thud', 0.5);
-      await U.anim(900, function (t) {
-        U.clear(fa);
-        arrow(top + 0.06 + 1.6 * (1 - t) + 1.04, top + 0.06, 0xDC2626, 0.035 + 0.02 * t);
-        arrow(ft + 0.75, ft + 0.03, 0xDC2626, 0.03 + 0.015 * t);
-      });
+      v2('testStart', res);
+      if (!V2X.declutter) {
+        await U.shot(shot(), 500);
+        U.sfx('thud', 0.5);
+        await U.anim(900, function (t) {
+          U.clear(fa);
+          arrow(top + 0.06 + 1.6 * (1 - t) + 1.04, top + 0.06, 0xDC2626, 0.035 + 0.02 * t);
+          arrow(ft + 0.75, ft + 0.03, 0xDC2626, 0.03 + 0.015 * t);
+        });
+      } else if (V2X.loadOn) await V2X.loadOn(res);
       var m = res.mode;
+      // v2 panel steps (v2ui.js): a step tests only its own checks (Size: the soil; Thickness: soil, punching, shear)
+      scoped = V2X.scope ? V2X.scope(res) : null;
+      if (scoped) m = scoped.mode;
       ui.fail = m;
-      if (m === 'bear') {
+      if (m && V2X.fail) { // v2fail.js draws the failure event (V2-02): one event at the place, the Why card, Replay
+        await V2X.fail(res, m, { say: say, drawInside: drawInside });
+      } else if (m === 'bear') {
         // qualitative settlement (calc settlementCue, OQ-21: no numbers, labelled exaggerated; no tilt without eccentricity)
         var s1 = Math.min(0.45, 0.12 * res.cue.settlement), th = 0.04 * res.cue.tilt;
         U.sfx('creak');
@@ -565,6 +606,9 @@
           U.banner({ t: 'Bending failure', b: !res.ok.k ? 'K ' + fm(res.f.K, 3) + ' &gt; K\' 0.156: the concrete crushes at the top' : 'A<sub>s,prov</sub> ' + fm(res.AsProv, 0) + ' &lt; ' + fm(r.As_design_mm2PerM, 0) + ' mm²/m at the column face' });
           say('s5d07');
         }
+      } else if (scoped && scoped.partial) {
+        U.sfx('ok');
+        U.banner({ ok: true, hold: true, t: 'Holds', b: scoped.text });
       } else if (!res.pass) {
         U.banner({ t: 'Check the spacing', b: 'bar spacing ' + st.s + ' mm: the rules need s ≤ ' + fm(res.maxS, 0) + ' mm and a clear gap of 75 mm' });
       } else {
@@ -580,7 +624,12 @@
         U.emit('test', { stood: true, task: tk, soil: sl, loads: okLoads0 });
       }
       await U.wait(600);
-    } finally { setBusy(false); }
+    } finally {
+      // S4R R1: the Test result belongs to this design; counter, ticks and colours read it (and stop at any change)
+      ui.last = sigOf(st) === sig0 ? { sig: sig0, pass: !ui.fail && (scoped && scoped.partial ? true : !!res.pass), mode: ui.fail, task: tk } : null;
+      try { formulas(ui.res || res); } catch (e) { console.error(e); } // S4R R5: the readout now shows the tested result
+      setBusy(false); v2('testEnd', res, ui.fail);
+    }
   }
   function soilOk() { return st.soil === 'task'; }
 
@@ -590,17 +639,25 @@
   ['undo', 'redo'].forEach(function (nm) { var f0 = U[nm]; U[nm] = function () { if (ui.busy || U.locked) return; return f0.apply(U, arguments); }; });
   function preset(i) {
     var t = TASKS[i];
-    st.task = i; st.n = t.n; st.gk = t.gk; st.qk = t.qk; st.soil = 'task'; st.sw = t.sw;
+    st.task = i; st.n = t.n; st.gk = t.gk; st.qk = t.qk; st.soil = 'task'; st.sw = t.sw; ui.last = null;
     if (t.design) Object.assign(st, t.design);
   }
   U.tool('reset', function () { if (ui.busy) return; U.mark(); preset(st.task); req(); U.shot(shot, 900); });
-  U.tool('eye', function () { k.eye = !k.eye; S.eye(); hideOldMat(); if (ui.res) drawInside(ui.res, ui.fail); U.dirty = true; U.emit('eye'); });
+  U.tool('eye', function () { k.eye = !k.eye; S.eye(); hideOldMat(); if (ui.res) drawInside(ui.res, ui.fail); U.dirty = true; U.emit('eye'); v2('eye', k.eye); });
   U.drag(null);
   U.cfg.praise = LINES.s5d08;
+  (function () { var sf = U.showFx; if (sf) U.showFx = function (on) { sf(on); gauge(ui.res); }; })(); // S4R R5: the readout follows fx
+
+  window.__S5 = { E: E, U: U, R: R, I: I, C: C, S: S, G: G, FB: FB, k: k, st: st, ui: ui, tasks: TASKS, LIM: LIM, DIAS: DIAS,
+    SPACINGS: SPACINGS, SOILS: SOILS, X: V2X, ins: ins, kg: kg, fa: fa, cg: cg,
+    on: function (ev, f) { (V2ON[ev] = V2ON[ev] || []).push(f); },
+    compute: compute, correct: correct, draw: function () { if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; } draw(); },
+    req: req, test: test, testedNow: testedNow, sigOf: sigOf, bump: bump, preset: preset, task: task, shot: shot, say: say, fm: fm, setBusy: setBusy, loadsOk: loadsOk,
+    eye: function () { k.eye = !k.eye; S.eye(); hideOldMat(); if (ui.res) drawInside(ui.res, ui.fail); U.dirty = true; U.emit('eye'); v2('eye', k.eye); } };
 
   var steps = [
     { t: 'Worked example', prompt: 'Explore the worked example, then press Test', shot: shot,
-      enter: function () { preset(0); req(); say('s5d01'); },
+      enter: function () { preset(0); req(); say('s5v01').then(function () { if (U.idx === 0 && !ui.busy && !ui.last) say('s5d01'); }); }, // v2 scene intro, then the task
       test: function (ev, d) { return ev === 'test' && d && d.stood && d.task === 0 && d.soil === 'task' && d.loads === true; },
       after: function () { ui.done[0] = true; say('s5d02'); } },
     { t: 'Task 55', prompt: 'Design the footing for Task 55, then press Test', shot: shot,

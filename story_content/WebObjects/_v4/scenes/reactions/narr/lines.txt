@@ -1,0 +1,4 @@
+# Support reactions (v4, Unit 2): Imani voice, one clip per step; captions are the same text. KEY | text
+r1 | Take the beam out and draw only its forces. Forty kilonewtons down, twenty up at each end.
+r2 | Move the load toward A and A carries more. Make A carry twelve and a half.
+r3 | Add a second load. Place it so both ends carry the same.

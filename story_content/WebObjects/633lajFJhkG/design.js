@@ -21,15 +21,15 @@
   var GC = 24;        // unit weight of concrete, kN/m³ (T L4231, L3710)
   var BW = 0.23;      // beam width, m (Task 46, T L4224); the slab sits on beams on all four edges
   var TASKS = [
-    { id: 't46', name: 'Task 46 (1): one-way slab', ref: '', fcu: 30, fy: 460,
-      given: 'Clear span 4.5 m between 230 mm beams · dead 1, live 3 kN/m² · fcu 30, fy 460 N/mm² · 10 mm bars · mild exposure, 1 h fire. Long side 10 m and self-weight added: assumptions, to confirm.',
+    { id: 't46', name: 'Task 46 (1): one way slab', ref: '', fcu: 30, fy: 460,
+      given: 'Clear span 4.5 m between 230 mm beams · dead 1, live 3 kN/m² · fcu 30, fy 460 N/mm² · 10 mm bars · mild exposure, 1 h fire. Long side 10 m, self-weight added.',
       load: { lx: 4.5, ly: 10, dead: 1, imp: 3, cover: 20, dia: 10 },
-      start: { t: 150, cover: 20, dia: 10, s: 150, dia2: 8, s2: 250 },
+      start: { t: 150, cover: 20, dia: 10, s: 150, dia2: 8, s2: 250, ty: null, bd: null },
       answer: { t: 200, cover: 20, dia: 10, s: 125, dia2: 8, s2: 175 } },
-    { id: 't48', name: 'Task 48: two-way panel', ref: '', fcu: 25, fy: 460,
-      given: 'Panel 4.0 × 5.0 m on beams, 150 mm thick, cover 25 mm, Y12 at 150 and Y10 at 200 · imposed 4, finishes 1.8 kN/m² (Task 46 (2)) · loads from Task 46 (2) and fcu 25: assumptions, to confirm.',
-      load: { lx: 4.0, ly: 5.0, dead: 1.8, imp: 4, cover: 25 },
-      start: { t: 150, cover: 25, dia: 12, s: 150, dia2: 10, s2: 200 },
+    { id: 't48', name: 'Task 48: two way panel', ref: '', fcu: 25, fy: 460,
+      given: 'Panel 4.0 × 5.0 m on beams, 150 mm thick, cover 25 mm, 12 mm bars at 150 mm and 10 mm bars at 200 mm · imposed 4, finishes 1.8 kN/m² (Task 46 (2)) · fcu 25.',
+      load: { lx: 4.0, ly: 5.0, dead: 1.8, imp: 4, cover: 25, dia: 12, dia2: 10 }, // V2-S2: bar sizes are givens too
+      start: { t: 150, cover: 25, dia: 12, s: 150, dia2: 10, s2: 200, ty: null, bd: null },
       answer: { t: 175, cover: 25, dia: 12, s: 150, dia2: 10, s2: 200 } }
   ];
   var DIAS = [8, 10, 12, 16];
@@ -38,7 +38,7 @@
 
   // ---- voice: new Imani lines (fix/voice/requests-L4.txt). Until a clip is in narr/, caption and signer run from
   // the text with no audio request. s2d01..s2d10 delivered (narr/, words.json with "text" added).
-  var CLIPS = { s2d01: 1, s2d02: 1, s2d03: 1, s2d04: 1, s2d05: 1, s2d06: 1, s2d07: 1, s2d08: 1, s2d09: 1, s2d10: 1 };
+  var CLIPS = { s2d01: 1, s2d02: 1, s2d03: 1, s2d04: 1, s2d05: 1, s2d06: 1, s2d07: 1, s2d08: 1, s2d09: 1, s2d10: 1, s2v01: 1, s2v02: 1, s2v03: 1, s2v04: 1, s2v05: 1 };
   var LINES = {
     s2d01: 'Task forty six. A slab spans four and a half metres between beams. Choose its thickness and its bars so that every check passes, then press Test.',
     s2d02: 'It holds. The steel carries the bending at mid span, and the slab is deep enough not to sag too much.',
@@ -49,24 +49,42 @@
     s2d07: 'The panel is overloaded. Cracks open along the yield lines, from the corners to the middle. Add steel in both directions.',
     s2d08: 'The concrete at the top is crushed. The slab is too shallow for this moment. Make it thicker.',
     s2d09: 'The bars are too far apart. Keep the spacing within the limits of the manual.',
-    s2d10: 'The slab lab is done. You designed slabs that carry their load without sagging too much.'
+    s2d10: 'The slab lab is done. You designed slabs that carry their load without sagging too much.',
+    // v2 lines (plan S2 section 8), clips from fix/voice/out (VOICE DONE 19:50Z)
+    s2v01: 'This is a floor slab on beams. It spans across the short way, between its two long beams. It carries its own weight and the loads on it, and passes them to the beams. Choose its thickness and its bar spacing, then test it.',
+    s2v02: 'This panel rests on beams on all four sides, so it bends in both directions. First test it as drawn and watch where it fails. Then change it until it holds.',
+    s2v03: 'Divide the long span by the short span. If the answer is more than two, the slab is one way and bends across the short span only.',
+    s2v04: 'Now fix it. Change the thickness or the bar spacing, then test it again.',
+    s2v05: 'There is too little steel across the slab. Bring the distribution bars closer to reach the minimum steel.'
   };
   function say(key) {
     var text = LINES[key];
+    if (!text) return Promise.resolve();
     if (CLIPS[key]) return U.say(key, text);
     if (U.sign && U.sign.cache) U.sign.cache[''] = null; // signer uses the caption text, no words.json fetch
     return U.say('', text);
   }
 
+  // ---- v2 seam (fix/V2-PATTERN.md section 2; contract fix/qa/s2-seam-sim3.md): v2look.js, v2fail.js, v2ui.js and
+  // v2qa.js register on window.__S2 (loaded after this file). v2('event', ...) calls every handler; an optional
+  // override V2X.<name> replaces a default (shot, fail, stepMode, lastStep). With no v2 file loaded the lab behaves as before.
+  var V2X = {}, V2ON = {};
+  function v2(ev, a, b, c) { (V2ON[ev] || []).forEach(function (f) { try { f(a, b, c); } catch (e) { console.error('v2 ' + ev, e); } }); }
+
   // ---- state
   var st = { task: 0, lx: 4.5, ly: 10, dead: 1, imp: 3, t: 150, cover: 20, dia: 10, s: 150, dia2: 8, s2: 250 };
-  var ui = { raf: 0, busy: false, res: null, eye: false, cmp: false, flow: false, done: [false, false] };
+  var ui = { raf: 0, busy: false, res: null, eye: false, cmp: false, flow: false, done: [false, false], failed: false, tested: false, mode: null };
   function task() { return TASKS[st.task]; }
   // a task step counts only with the task's own spans and loads (its givens); a design that holds with other values
   // shows "Holds, but not for this task" and does not count
   function loadsOk(s) { s = s || st; var L = TASKS[s.task].load; return Math.abs(s.lx - L.lx) < 1e-9 && Math.abs(s.ly - L.ly) < 1e-9 && Math.abs(s.dead - L.dead) < 1e-9 && Math.abs(s.imp - L.imp) < 1e-9 &&
-    s.cover === L.cover && (L.dia == null || s.dia === L.dia); } // review L4 #2: cover and the Task 46 bar size are givens too
-  function ldA(r) { return r.defl.allowable > 0 ? fm(r.defl.allowable, 1) : 'none'; } // calc MF out of range (CALC NEEDS)
+    s.cover === L.cover && (L.dia == null || s.dia === L.dia) && (L.dia2 == null || s.dia2 === L.dia2); } // review L4 #2: cover and the Task 46 bar size are givens too
+  // M4 (review 1): the span over depth limit means something only while the modification factor is in the range of
+  // BS 8110 Table 3.10 (0.55 and up, steel stress 307 N/mm² or less). Fewer bars than needed push the stress past it and
+  // the factor towards 0 (a limit of 1.7), or below 0: then the panel says the bars are too far apart for this check.
+  // Expert question in fix/qa/s2-r2fix-notes-sim3.md.
+  function ldIn(r) { return r.defl.allowable > 0 && !(r.defl.modificationFactor < 0.55); }
+  function ldA(r) { return ldIn(r) ? fm(r.defl.allowable, 1) : 'none'; } // calc MF out of range (CALC NEEDS)
 
   // ---- calculation (calc.mjs): slabDesign for the short span (and the Table 3.13 moments of a two-way panel),
   // flexureDesign for the long span of a two-way panel, minimum steel for the distribution bars, spanDepthCheck with
@@ -116,7 +134,7 @@
     res.uK = 100 * Math.max(f.K / f.Kprime, f2 ? f2.K / f2.Kprime : 0);
     res.uB = 100 * AsReq / AsProv;
     res.uB2 = 100 * AsReq2 / AsProv2;
-    res.uD = defl.allowable > 0 ? 100 * defl.utilisation : 999; // calc MF can go negative at very high M/bd² (CALC NEEDS in gate-L4.md)
+    res.uD = ldIn(res) ? 100 * defl.utilisation : 999; // calc MF can go negative at very high M/bd² (CALC NEEDS in gate-L4.md)
     res.pass = Object.keys(res.ok).every(function (k) { return res.ok[k]; });
     res.mode = !res.ok.K ? 'crush' : !res.ok.steel || (two && !res.ok.steel2) ? 'bend' : !res.ok.defl ? 'defl' : !res.ok.spacing || !res.ok.spacing2 || !res.ok.steel2 ? 'spacing' : null;
     // load path (slab share only): one-way: half the panel to each long beam; two-way: trapezoids and triangles
@@ -162,7 +180,7 @@
     '#dl #dlT{height:34px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer;letter-spacing:.04em}#dl #dlT:disabled,#dl #dlX:disabled{opacity:.5;cursor:default}' +
     '#dl #dlX{height:34px;border:2px solid var(--navy);border-radius:12px;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:800;cursor:pointer;padding:0 10px}#dl #dlX[aria-pressed=true]{background:#e0ecff}' +
     // Test banner beside the legend, under the prompt pill (centred at the top it covered the pill), clear of the panel
-    '#banner{top:126px;left:422px;transform:none;width:max-content;max-width:calc(100% - 860px);box-sizing:border-box;flex-wrap:wrap;row-gap:2px}#banner b{white-space:nowrap}' +
+    '#banner{top:126px;left:96px;transform:none;width:max-content;max-width:calc(100% - 540px);box-sizing:border-box;flex-wrap:wrap;row-gap:2px}#banner b{white-space:nowrap}' +
     '#lgd{position:absolute;left:96px;top:126px;z-index:7;background:rgba(255,255,255,.94);border-radius:12px;padding:6px 10px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--navy);box-shadow:0 4px 14px rgba(15,46,90,.15)}' +
     '#lgd i{display:block;width:190px;height:9px;border-radius:5px;margin:3px 0 1px;background:linear-gradient(90deg,#21a34a,#cfa616 70%,#f08c0c 80%,#dc2626)}#lgd span{display:flex;justify-content:space-between;font-weight:700;letter-spacing:0;color:var(--muted)}';
   document.head.appendChild(css);
@@ -184,13 +202,11 @@
     '<div class="ck" id="dlC" aria-live="polite"></div>' +
     '<div class="bt"><button type="button" id="dlT">Test: load the slab</button><button type="button" id="dlX" aria-pressed="false">Compare</button></div>';
   $('#stage').appendChild(box);
-  var lgd = document.createElement('div'); lgd.id = 'lgd';
-  lgd.innerHTML = 'BENDING UTILISATION (TENSION AT THE SOFFIT)<i></i><span><b>0 %</b><b>80 %</b><b>100 %</b></span>';
-  $('#stage').appendChild(lgd);
+  // V2-03: no utilisation legend (the utilisation map is gone, plan S2 section 4 O1, O2)
 
   var safe0 = U.safe;
   U.safe = function () { var s = safe0(); s.x1 = Math.min(s.x1, 1186); return s; };
-  U.cfg.labelMax = 7;
+  U.cfg.labelMax = 4; // V2-03: engine default, at most 2 labels are left
   U.hoverable = function () { return []; };
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -202,6 +218,7 @@
     else { var L = LIM[key]; st[key] = Math.round(clamp(st[key] + dir * L[2], L[0], L[1]) * 1000) / 1000; }
     if (st.ly < st.lx) { if (key === 'ly') st.lx = st.ly; else st.ly = st.lx; } // lx is the short span
     req(true);
+    v2('change', key, st[key]);
   }
   box.addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (b) bump(b.dataset.k, +b.dataset.d); });
   $('#dlT').addEventListener('click', function () { test(); });
@@ -210,6 +227,25 @@
   // ---- 3D: the slab panel on its beams and corner columns, beside the drain of the original site
   var G = S.groups;
   ['jt', 'yn', 'Ga', '_r', 'Mt'].forEach(function (k) { if (G[k]) G[k].visible = false; }); // the old bridge
+  // v3 words: no drainage channel, footbridge, steps, railings or block piles: a plain building site (ground filled over the old channel)
+  (function siteClean() {
+    var sc = U.sc, top = sc.children[0], RR = R, gap = null, hide = [];
+    function kinds(o) { var k = {}; o.traverse(function (m) { if (m.geometry) k[m.geometry.type] = 1; }); return k; }
+    if (top) top.children.forEach(function (g) {
+      var b = new RR.Box3().setFromObject(g); if (!isFinite(b.min.x)) return; var k = kinds(g);
+      if (k.DodecahedronGeometry && b.max.z - b.min.z > 60) hide.push(g);              // the channel, its brick walls, steps and railings
+      else if (k.TorusGeometry && k.BoxGeometry && b.max.x < 1 && b.min.x > -6) hide.push(g); // block piles beside the channel
+    });
+    hide.forEach(function (g) { g.visible = false; });
+    sc.children.forEach(function (m) { if (m.isMesh && m.geometry && m.geometry.type === 'PlaneGeometry' && Math.abs(m.geometry.parameters.width - 7.2) < 0.01) gap = m; });
+    if (gap) {
+      var x0 = 0.4, x1 = 7.6, z0 = -40, z1 = 40, g = new RR.PlaneGeometry(x1 - x0, z1 - z0, 4, 8); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+      var p = g.attributes.position, uv = g.attributes.uv; for (var i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 6.98, p.getZ(i) / 6.98);
+      var ca = gap.geometry.attributes.color, cs = ca ? ca.itemSize : 3, cc = new Float32Array(p.count * cs); for (var q = 0; q < p.count; q++) for (var w = 0; w < cs; w++) cc[q * cs + w] = ca ? ca.array[w] : 1; g.setAttribute('color', new RR.BufferAttribute(cc, cs));
+      var f = new RR.Mesh(g, gap.material); f.receiveShadow = true; sc.add(f);
+    }
+    U.dirty = true;
+  })();
   U.unlabel(/.*/);
   var HS = 2.7;                           // slab soffit level above the site, m
   var BASE = V(13.6, 0, 7.4);             // panel centre on the site (right of the drain)
@@ -217,9 +253,7 @@
   var root = new R.Group(); U.G.add(root);
   var flowG = new R.Group(); U.G.add(flowG);
   var steelM = M.rebar(1), steelHot = new R.MeshStandardMaterial({ color: 0xDC2626, roughness: 0.6, metalness: 0.3, emissive: 0x7f1d1d });
-  var crackM = new R.MeshBasicMaterial({ color: 0x1b1b1b, toneMapped: false, transparent: true, depthTest: false });
-  var crackHot = new R.MeshBasicMaterial({ color: 0x7f1d1d, toneMapped: false, transparent: true, depthTest: false }); // drawn over the map so the cracks read in See inside
-  var crackHalo = new R.MeshBasicMaterial({ color: 0xfff4e0, toneMapped: false, transparent: true, opacity: 0.85, depthTest: false });
+  var crackM = new R.MeshBasicMaterial({ color: 0x111111, toneMapped: false, transparent: true, depthTest: false }); // V2-03: dark hairlines, no halo
   function concM(op) { return M.conc(0xb7bbc0, op); }
   function colorU(u) { var c = new R.Color(); if (u <= 0.8) c.setRGB(0.13 + 0.8 * (u / 0.8), 0.64, 0.29 * (1 - u / 0.8)); else c.setRGB(0.94, Math.max(0.15, 0.65 - 0.5 * Math.min(1, (u - 0.8) / 0.2)), 0.05); return c; }
 
@@ -233,7 +267,7 @@
     if (!res.two) return 3.2 * (xi - 2 * xi * xi * xi + xi * xi * xi * xi); // elastic UDL curve, normalised
     return Math.sin(Math.PI * xi) * Math.sin(Math.PI * eta);
   }
-  // bending utilisation on the soffit: largest at mid-span (one-way) or at the centre (two-way)
+  // bending utilisation on the soffit: largest at mid span (one-way) or at the centre (two-way)
   function useF(res, x, z) {
     var xi = clamp((x + res.Lx / 2) / res.Lx, 0, 1), eta = clamp((z + res.Ly / 2) / res.Ly, 0, 1);
     var sx = 4 * xi * (1 - xi), sz = 4 * eta * (1 - eta);
@@ -274,16 +308,11 @@
         E.Me(0.9, 0.06, 0.9, concM(1), c[0] * xs, 0.03, c[1] * zs); // pad at ground level
       });
     });
-    // utilisation gradient on the soffit (unlit so it reads the same under every light)
-    var gg = new R.PlaneGeometry(W - 2 * BW, D - 2 * BW, 28, 28); gg.rotateX(-Math.PI / 2); gg.translate(0, eye ? HS + s.cover / 1000 + 0.002 : HS + t + 0.004, 0);
-    var pos = gg.attributes.position, cols = [];
-    for (var j = 0; j < pos.count; j++) { var c = colorU(useF(res, pos.getX(j), pos.getZ(j))); cols.push(c.r, c.g, c.b); }
-    gg.setAttribute('color', new R.Float32BufferAttribute(cols, 3));
-    var grad = new R.Mesh(gg, new R.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: eye ? 0.4 : 0.5, depthWrite: false, side: R.DoubleSide, toneMapped: false }));
-    grad.renderOrder = 6; keepOrig(grad); pn.g.add(grad); pn.parts.grad = grad;
+    // V2-03: no utilisation map on the slab (plan S2 section 4 O1): the normal view stays real concrete
     if (eye) drawBars(pn, res);
     pn.A = 0; pn.crack = 0;
     U.dirty = true;
+    v2('rebuild', pn, res, pn === Q);
   }
 
   // See inside: the trainee's bars at their spacing and cover (main bars at the bottom, the other direction on top)
@@ -301,7 +330,7 @@
   function drawBars(pn, res) {
     var s = res.s, W = s.lx + 2 * BW, D = s.ly + 2 * BW, cv = s.cover / 1000;
     var y1 = HS + cv + s.dia / 2000, y2 = HS + cv + s.dia / 1000 + s.dia2 / 2000;
-    var hot1 = res.mode === 'bend' && !res.ok.steel, hot2 = res.mode === 'bend' && res.two && !res.ok.steel2;
+    var sc = pn.scene, hot1 = (sc === 'bend' || sc === 'yield') && !res.ok.steel, hot2 = sc === 'yield' && !res.ok.steel2; // only during the failure, only the failing direction
     pn.parts.bars = [barSet(pn, 'x', s.dia, s.s, y1, W - 2 * cv, D - 2 * cv, hot1),   // short span bars
       barSet(pn, 'z', s.dia2, s.s2, y2, D - 2 * cv, W - 2 * cv, hot2)];               // long span bars
   }
@@ -325,35 +354,34 @@
       for (var k = 0; k < 10; k++) { var u = rnd() + 0.5, e2 = ends[k % 4]; var x0 = e2[0] + (e2[2] - e2[0]) * u, z0 = e2[1] + (e2[3] - e2[1]) * u; out.push(line(x0, z0, x0 + rnd() * 0.5, z0 + rnd() * 0.5, 4, 0.03)); }
     } else if (res.two) { // flexural cracks fan out from the centre of a two-way panel
       for (var q = 0; q < 9; q++) { var ang = q / 9 * Math.PI * 2 + rnd() * 0.3, L = Math.min(hw, hd) * (0.45 + 0.3 * (rnd() + 0.5)); out.push(line(0, 0, Math.cos(ang) * L, Math.sin(ang) * L, 6, 0.04)); }
-    } else { // one-way: cracks across the soffit at mid-span, parallel to the supports
-      var n = pn.mode === 'bend' ? 7 : 5, sp = Lx * 0.07;
-      for (var i = 0; i < n; i++) { var x = (i - (n - 1) / 2) * sp + rnd() * 0.04, len = hd * (0.95 - 0.12 * Math.abs(i - (n - 1) / 2)); out.push(line(x, -len, x + rnd() * 0.06, len, 14, 0.03)); }
+    } else { // one-way: cracks across the soffit at mid span, parallel to the supports
+      var n = pn.mode === 'bend' ? 7 : 5, sp = Math.max(0.1, res.s.s / 1000); // cracks at about the bar spacing (FM bend beats)
+      for (var i = 0; i < n; i++) { var x = (i - (n - 1) / 2) * sp + rnd() * 0.05, len = hd * (0.95 - 0.12 * Math.abs(i - (n - 1) / 2)); out.push(line(x, -len, x + rnd() * 0.08, len, 18, 0.05)); }
     }
     return out;
   }
   function drawCracks(pn) {
     if (pn.parts.crackG) { U.clear(pn.parts.crackG); pn.g.remove(pn.parts.crackG); }
     pn.parts.crackG = null;
-    if (pn.parts.grad) pn.parts.grad.material.opacity = (pn.mode && pn.crack > 0 ? 0.6 : 1) * (ui.eye ? 0.4 : 0.5); // map fainter under the cracks
     if (!pn.mode || pn.crack <= 0) { U.dirty = true; return; }
     var cg = new R.Group(); pn.g.add(cg); pn.parts.crackG = cg;
     var paths = pn.paths || (pn.paths = crackPaths(pn)), res = pn.res;
-    var w = pn.mode === 'defl' ? 0.006 : 0.011;
+    var w = pn.mode === 'defl' ? 0.004 : 0.007;
     paths.forEach(function (pts, k) {
-      var m = Math.max(2, Math.round(pts.length * clamp(pn.crack * 1.3 - k * 0.02, 0, 1)));
+      var m = Math.max(2, Math.round(pts.length * clamp(pn.crack * 1.4 - k * 0.04, 0, 1))); // staggered growth
       var v = pts.slice(0, m).map(function (p) { return V(p[0], HS - 0.008 - pn.A * shapeF(res, p[0], p[1]), p[1]); });
       if (v.length < 2) return;
-      var cv = new R.CatmullRomCurve3(v), rw = w * (0.6 + 0.4 * pn.crack) * (ui.eye ? 1.4 : 1);
-      var tube = new R.Mesh(new R.TubeGeometry(cv, v.length * 3, rw, 4, false), k < 5 ? crackHot : crackM);
+      var cv = new R.CatmullRomCurve3(v), rw = w * (0.6 + 0.4 * pn.crack) * (ui.eye ? 1.3 : 1);
+      var tube = new R.Mesh(new R.TubeGeometry(cv, v.length * 3, rw, 4, false), crackM);
       tube.renderOrder = 12; cg.add(tube);
-      var halo = new R.Mesh(new R.TubeGeometry(cv, v.length * 3, rw * 2.2, 4, false), crackHalo); // light edge so the crack reads on the red map
-      halo.renderOrder = 11; cg.add(halo);
     });
     U.dirty = true;
   }
 
-  // forces: load arrows sized to wu, column loads; BMD hung under the soffit (sagging, tension face)
-  var fa = new R.Group(); U.G.add(fa);
+  // load arrows sized to wu (only during a Test, V2-03); the bending moment as a thin line under the soffit (rib, only
+  // while the slab type is chosen: v2ui.js sets V2X.ribbons); no column arrows, no value pills
+  var fa = new R.Group(); U.G.add(fa); fa.visible = false;
+  var rib = new R.Group(); U.G.add(rib);
   function forces(res, drop) {
     U.clear(fa);
     var s = res.s, t = s.t / 1000, wu = res.r.wu_kNm2, L = clamp(0.25 + 0.05 * wu, 0.3, 1.4), y0 = HS + t + 0.04 + (drop || 0);
@@ -362,39 +390,29 @@
         var x = BASE.x + (i - 1) * s.lx / 3, z = BASE.z + (j - 2) * s.ly / 5;
         E.Ln(V(x, y0 + L, z), V(x, y0, z), 0xDC2626, 0.022);
       }
-      var xs = s.lx / 2 + BW / 2, zs = s.ly / 2 + BW / 2, cl = clamp(0.4 + res.col / 150, 0.5, 1.6);
-      [[1, 1], [-1, 1]].forEach(function (c) { E.Ln(V(BASE.x + c[0] * xs, HS - 0.6, BASE.z + c[1] * zs + 0.35), V(BASE.x + c[0] * xs, HS - 0.6 - cl, BASE.z + c[1] * zs + 0.35), 0xE08A00, 0.03); });
     });
-    var g = new R.Group(); fa.add(g); g.position.set(BASE.x, HS - 0.15, BASE.z);
-    var zf = s.ly / 2 + BW + 0.45, xf = s.lx / 2 + BW + 0.45;
-    var sc = 0.9 / Math.max(5, res.r.M_kNm);
-    function ribbon(along, Lspan, Mmax, col) {
-      var shp = new R.Shape(), n = 24; shp.moveTo(-Lspan / 2, 0);
-      for (var i = 0; i <= n; i++) { var xi = i / n; shp.lineTo(-Lspan / 2 + Lspan * xi, -sc * Mmax * 4 * xi * (1 - xi)); }
-      shp.lineTo(Lspan / 2, 0);
-      var m = new R.Mesh(new R.ShapeGeometry(shp), new R.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35, side: R.DoubleSide, depthWrite: false, toneMapped: false }));
-      if (along === 'z') { m.rotation.y = -Math.PI / 2; m.position.x = xf; } else m.position.z = zf;
-      m.renderOrder = 7; g.add(m);
-      var pts = []; for (var k = 0; k <= n; k++) { var xk = -Lspan / 2 + Lspan * k / n, ik = k / n, yk = -sc * Mmax * 4 * ik * (1 - ik); pts.push(along === 'x' ? V(xk, yk, zf) : V(xf, yk, xk)); }
-      U.into(g, function () { E.cn(pts, col, 1); });
-    }
-    ribbon('x', res.Lx, res.r.M_kNm, 0xE08A00);
-    if (res.two) ribbon('z', res.Ly, res.r.twoWay.msy_kNm, 0x2563EB);
-    fa.visible = true;
     U.dirty = true;
   }
-  function labels(res) {
+  function ribbons(res) {
+    U.clear(rib);
+    rib.visible = V2X.ribbons ? !!V2X.ribbons() : false; // lead fix 3: off unless a v2 file asks for it (it read like a cable)
+    if (!rib.visible) return;
+    var s = res.s, g = new R.Group(); rib.add(g); g.position.set(BASE.x, HS - 0.15, BASE.z);
+    var zf = s.ly / 2 + BW + 0.45, xf = s.lx / 2 + BW + 0.45, sc = 0.9 / Math.max(5, res.r.M_kNm);
+    function curve(along, Lspan, Mmax, col) {
+      var pts = [], n = 24; for (var k = 0; k <= n; k++) { var xk = -Lspan / 2 + Lspan * k / n, ik = k / n, yk = -sc * Mmax * 4 * ik * (1 - ik); pts.push(along === 'x' ? V(xk, yk, zf) : V(xf, yk, xk)); }
+      U.into(g, function () { E.cn(pts, col, 1); });
+    }
+    curve('x', res.Lx, res.r.M_kNm, 0xE08A00);
+    if (res.two) curve('z', res.Ly, res.r.twoWay.msy_kNm, 0x2563EB);
+    U.dirty = true;
+  }
+  function labels(res) { // V2-03: only the Compare labels are left (no value pills)
     var s = res.s, top = HS + s.t / 1000;
-    U.unlabel(/^l4/);
-    U.label('l4w', [BASE.x - s.lx / 2 - 0.2, top + 1.0, BASE.z + s.ly / 2], 'w<sub>u</sub> = 1.5(D + L) = ' + fm(res.r.wu_kNm2, 2) + ' kN/m²', 'bad', 6);
-    U.label('l4m', [BASE.x, HS - 0.25 - 0.9 * res.r.M_kNm / Math.max(5, res.r.M_kNm), BASE.z + s.ly / 2 + BW + 0.45], (res.two ? 'm<sub>sx</sub> ' : 'M ') + fm(res.r.M_kNm, 1) + ' kNm/m' + (res.two ? ' · m<sub>sy</sub> ' + fm(res.r.twoWay.msy_kNm, 1) : ''), 'm', 5);
-    U.label('l4b', [BASE.x + s.lx / 2 + BW, HS - 0.2, BASE.z], res.two ? 'long beam ' + fm(res.beamL, 0) + ' kN · short beam ' + fm(res.beamS, 0) + ' kN' : 'each long beam ' + fm(res.beamL, 0) + ' kN', 'b', 3);
-    U.label('l4c', [BASE.x + s.lx / 2 + BW / 2, HS - 1.4, BASE.z + s.ly / 2 + 0.6], 'column N ' + fm(res.col, 0) + ' kN (slab share)', 'b', 2);
-    if (ui.eye) U.label('l4cv', [BASE.x - s.lx / 2, HS + 0.02, BASE.z + s.ly / 2 + BW + 0.05], 'cover ' + s.cover + ' mm · Y' + s.dia + ' at ' + s.s + (res.two ? ' short span · Y' : ' main · Y') + s.dia2 + ' at ' + s.s2 + (res.two ? ' long span' : ' distribution'), 'b', 7);
+    U.unlabel(/^l4[^xe]/);
     if (ui.cmp) {
-      var a = TASKS[s.task].answer;
-      U.label('l4q', [BASE.x + CMPX, top + 1.3, BASE.z], 'CORRECT DESIGN · t ' + a.t + ' · Y' + a.dia + ' at ' + a.s + ' · Y' + a.dia2 + ' at ' + a.s2, 'ok', 4);
-      U.label('l4p', [BASE.x, top + 1.7, BASE.z], 'YOUR DESIGN · t ' + s.t + ' · Y' + s.dia + ' at ' + s.s + ' · Y' + s.dia2 + ' at ' + s.s2, res.pass ? 'ok' : 'bad', 4);
+      U.label('l4q', [BASE.x + CMPX, top + 1.3, BASE.z], 'Correct design', 'ok', 4);
+      U.label('l4p', [BASE.x, top + 1.7, BASE.z], 'Your design', res.pass ? 'ok' : 'bad', 4);
     }
   }
 
@@ -470,8 +488,9 @@
   }
 
   function shot() {
+    if (V2X.shot) return V2X.shot();
     var s = st, ex = ui.cmp ? CMPX : 0, mn = V(BASE.x - s.lx / 2 - 0.6, 0, BASE.z - s.ly / 2 - 0.6), mx = V(BASE.x + s.lx / 2 + 0.6 + ex, HS + 1.5, BASE.z + s.ly / 2 + 0.6);
-    return { box: new R.Box3(mn, mx), dir: [0.5, 0.42, 0.76], fov: 30, focus: [root, fa, cue] };
+    return { box: new R.Box3(mn, mx), dir: [0.5, 0.42, 0.76], fov: 30, focus: [root, fa, rib] };
   }
 
   // ---- Formulas panel from calc.mjs steps (formula, label, manual line, chip, value + unit)
@@ -482,7 +501,7 @@
     // section through 1 m of slab: thickness, cover, bars at their spacing, d
     var s = res.s, W = 280, t = Math.min(90, s.t * 0.42), y0 = 28, k = t / s.t, cvp = s.cover * k, r1 = Math.max(2.2, s.dia * k / 2), r2 = Math.max(2, s.dia2 * k / 2);
     var n = Math.floor(1000 / s.s), bars = '', dx = W / 1000 * s.s;
-    for (var i = 0; i <= n; i++) bars += '<circle cx="' + (20 + i * dx) + '" cy="' + (y0 + t - cvp - r1) + '" r="' + r1 + '" fill="' + (res.ok.steel ? '#5d6b7c' : '#DC2626') + '"/>';
+    for (var i = 0; i <= n; i++) bars += '<circle cx="' + (20 + i * dx) + '" cy="' + (y0 + t - cvp - r1) + '" r="' + r1 + '" fill="' + (res.ok.steel ? '#5d6b7c' : '#DC2626') + '"' + (res.ok.steel ? '' : ' class="v2fbad"') + '/>'; // R5: grey until the Test (index.html body.v2s-untested)
     var yb = y0 + t - cvp - 2 * r1 - r2;
     bars += '<line x1="20" x2="' + (20 + W) + '" y1="' + yb + '" y2="' + yb + '" stroke="#5d6b7c" stroke-width="' + (2 * r2) + '" stroke-linecap="round" opacity=".55"/>';
     var dY = y0 + t - cvp - r1;
@@ -491,41 +510,41 @@
       '<line x1="' + (W + 28) + '" x2="' + (W + 28) + '" y1="' + y0 + '" y2="' + dY + '" stroke="#0F2E5A" stroke-width="1.2"/>' +
       '<text x="' + (W + 31) + '" y="' + (y0 + 12) + '" font-size="11" fill="#0F2E5A">d ' + fm(res.r.d_mm, 0) + '</text>' +
       '<text x="20" y="' + (y0 - 8) + '" font-size="11" fill="#0F2E5A">1 m strip · t ' + s.t + ' mm · cover ' + s.cover + ' mm</text>' +
-      '<text x="20" y="' + (y0 + t + 18) + '" font-size="11" fill="#5d6b7c">Y' + s.dia + ' at ' + s.s + ' mm = ' + fm(res.AsProv, 0) + ' mm²/m (need ' + fm(res.AsReq, 0) + ')</text>' +
-      '<text x="20" y="' + (y0 + t + 34) + '" font-size="11" fill="#5d6b7c">L/d ' + fm(res.defl.actual, 1) + ' (allowed ' + ldA(res) + ')</text></svg>';
+      '<text x="20" y="' + (y0 + t + 18) + '" font-size="11" fill="#5d6b7c">' + s.dia + ' mm bars at ' + s.s + ' mm = ' + fm(res.AsProv, 0) + ' mm²/m<tspan class="v2fj"> (need ' + fm(res.AsReq, 0) + ')</tspan></text>' +
+      '<text x="20" y="' + (y0 + t + 34) + '" font-size="11" fill="#5d6b7c">' + (ldIn(res) ? 'L/d ' + fm(res.defl.actual, 1) + '<tspan class="v2fj"> (allowed ' + ldA(res) + ')</tspan>' : '<tspan class="v2fj">bars too far apart for the span over depth check</tspan>') + '</text></svg>';
   }
   function formulas(res) {
     var r = res.r, t = res.t, s = res.s, st_ = r.steps;
     var rL = [
-      ['g<sub>k</sub> = finishes + 24 × t', 'dead load: ' + fm(s.dead, 1) + ' + self-weight ' + fm(res.sw, 2) + ' kN/m² (γ 24 kN/m³)' + chipH('manual'), fm(res.gk, 2) + ' kN/m²', ''],
+      [(t.id === 't46' ? 'g<sub>k</sub> = dead + 24 × t' : 'g<sub>k</sub> = finishes + 24 × t'), (t.id === 't46' ? 'dead load: ' : 'finishes: ') + fm(s.dead, 1) + ' + self-weight ' + fm(res.sw, 2) + ' kN/m² (γ 24 kN/m³)' + chipH('manual'), fm(res.gk, 2) + ' kN/m²', ''],
       ['q<sub>k</sub>', 'imposed load (' + t.ref + ')' + chipH('manual'), fm(res.qk, 2) + ' kN/m²', '']
     ].concat(pick(st_, ['wu'], { wu: 'hl' }));
     var rS = [
       ['L = min(clear + d, centres)', 'effective span l<sub>x</sub>, beams ' + BW * 1000 + ' mm' + chipH('manual'), fm(res.Lx, 3) + ' m', ''],
       ['L = min(clear + d, centres)', 'effective span l<sub>y</sub>' + chipH('manual'), fm(res.Ly, 3) + ' m', ''],
-      ['l<sub>y</sub> / l<sub>x</sub> ' + (res.two ? '≤ 2: two-way' : '> 2: one-way'), 'slab type' + (res.type.ambiguousAtTwo ? ', exactly 2 taken as two-way (OQ-03)' : '') + chipH('manual'), fm(res.type.ratio, 3), 'hl']
+      ['l<sub>y</sub> / l<sub>x</sub> ' + (res.two ? '≤ 2: two-way' : '> 2: one-way'), 'slab type' + (res.type.ambiguousAtTwo ? ', exactly 2 taken as two way' : '') + chipH('manual'), fm(res.type.ratio, 3), 'hl']
     ].concat(pick(st_, ['asx', 'asy', 'M', 'My'], { M: 'hl' }));
     var rF = pick(st_, ['d', 'K', 'z', 'zd', 'x', 'k', 'As', 'Asmin'], { K: okc(res.ok.K), As: 'hl' });
-    rF.push(['A<sub>s,prov</sub> = A<sub>b</sub> × 1000 / s', 'Y' + s.dia + ' at ' + s.s + ' mm, slab table' + chipH('manual'), fm(res.AsProv, 0) + ' mm²/m', okc(res.ok.steel)]);
+    rF.push(['A<sub>s,prov</sub> = A<sub>b</sub> × 1000 / s', s.dia + ' mm bars at ' + s.s + ' mm, slab table' + chipH('manual'), fm(res.AsProv, 0) + ' mm²/m', okc(res.ok.steel)]);
     rF.push(['s ≤ min(3d, 300), clear ≥ 75', 'main bar spacing' + chipH('manual'), s.s + ' ≤ ' + fm(res.sp.slabMainMax_mm, 0) + ' mm', okc(res.ok.spacing)]);
     var r2 = [];
     if (res.two) {
       r2.push(['d<sub>y</sub> = t − cover − φ<sub>x</sub> − φ<sub>y</sub>/2', 'long-span bars sit on the short-span bars' + chipH('manual'), fm(res.d2, 1) + ' mm', '']);
       res.f2.steps.filter(function (x) { return x.id === 'K' || x.id === 'z' || x.id === 'As'; }).forEach(function (x) { r2.push(row(x, x.id === 'K' ? okc(!res.f2.compressionSteelNeeded) : '')); });
-      r2.push(['A<sub>s,y</sub> = max(A<sub>s</sub>, A<sub>s,min</sub>)', 'long span, per metre' + chipH('BS 8110, to confirm', 'Minimum steel from BS 8110 Table 3.25 (OQ-12).'), fm(res.AsReq2, 0) + ' mm²/m', 'hl']);
+      r2.push(['A<sub>s,y</sub> = max(A<sub>s</sub>, A<sub>s,min</sub>)', 'long span, per metre' + chipH('BS 8110, to confirm', 'Minimum steel from BS 8110 Table 3.25.'), fm(res.AsReq2, 0) + ' mm²/m', 'hl']);
     } else {
-      r2.push(['A<sub>s,dist</sub> ≥ 0.13 % b·h', 'distribution bars, minimum steel' + chipH('BS 8110, to confirm', 'The manual asks for distribution bars but gives no amount. BS 8110 Table 3.25 (OQ-12).'), fm(res.AsReq2, 0) + ' mm²/m', 'hl']);
+      r2.push(['A<sub>s,dist</sub> ≥ 0.13 % b·h', 'distribution bars, minimum steel' + chipH('BS 8110, to confirm', 'The manual asks for distribution bars but gives no amount. BS 8110 Table 3.25.'), fm(res.AsReq2, 0) + ' mm²/m', 'hl']);
     }
-    r2.push(['A<sub>s,prov</sub> = A<sub>b</sub> × 1000 / s', 'Y' + s.dia2 + ' at ' + s.s2 + ' mm' + chipH('manual'), fm(res.AsProv2, 0) + ' mm²/m', okc(res.ok.steel2)]);
+    r2.push(['A<sub>s,prov</sub> = A<sub>b</sub> × 1000 / s', s.dia2 + ' mm bars at ' + s.s2 + ' mm' + chipH('manual'), fm(res.AsProv2, 0) + ' mm²/m', okc(res.ok.steel2)]);
     r2.push([res.two ? 's ≤ min(3d, 300), clear ≥ 75' : 's ≤ min(5d, 450), clear ≥ 75', (res.two ? 'long span' : 'distribution') + ' spacing' + chipH('manual'), s.s2 + ' ≤ ' + fm(res.s2max, 0) + ' mm', okc(res.ok.spacing2)]);
     var rD = res.defl.steps.map(function (x) { return row(x, x.id === 'Ld' ? okc(res.ok.defl) : ''); });
-    rD.push(['δ = 5wL⁴ / 384EI', 'elastic estimate, 1 m strip, service D + L, gross section, E<sub>c</sub> ' + fm(res.Ec / 1000, 0) + ' kN/mm², for the drawing only' + chipH('BS 8110, to confirm', 'Ec = 20 + 0.2fcu (OQ-17). The check is span/depth; this value only scales the drawn shape.'), fm(res.delta, 1) + ' mm', '']);
+    rD.push(['δ = 5wL⁴ / 384EI', 'elastic estimate, 1 m strip, service D + L, gross section, E<sub>c</sub> ' + fm(res.Ec / 1000, 0) + ' kN/mm², for the drawing only' + chipH('BS 8110, to confirm', 'Ec = 20 + 0.2fcu. The check is span/depth; this value only scales the drawn shape.'), fm(res.delta, 1) + ' mm', '']);
     U.fx({ sub: t.name + ' · fcu ' + t.fcu + ', fy ' + t.fy + ' N/mm² · live values', dg: diagram(res), groups: [
-      { h: 'Loads (1.5(D + L) for slabs, OQ-04)', rows: rL },
-      { h: 'Spans, type and moments' + (res.two ? ' (two-way: BS 8110 Table 3.13, OQ-14)' : ' (M = wL²/8)'), rows: rS },
+      { h: 'Loads (1.5(D + L) for slabs)', rows: rL },
+      { h: 'Spans, type and moments' + (res.two ? ' (two-way: BS 8110 Table 3.13)' : ' (M = wL²/8)'), rows: rS },
       { h: res.two ? 'Short span steel' : 'Main steel, short span', p: Math.max(res.uB, res.uK), rows: rF },
       { h: res.two ? 'Long span steel' : 'Distribution steel', p: res.uB2, rows: r2 },
-      { h: 'Deflection, span/depth (OQ-10)', p: res.uD, rows: rD }] });
+      { h: 'Deflection, span/depth', p: res.uD, rows: rD }] });
   }
 
   // ---- draw (live on every input)
@@ -534,14 +553,13 @@
     ui.raf = 0;
     var res = compute();
     ui.res = res;
+    ui.failed = false; P.scene = null;
     P.mode = null; P.paths = null; build(P, res); drawCracks(P);
     Q.g.visible = ui.cmp;
     if (ui.cmp) { var qs = Object.assign({}, st, TASKS[st.task].answer, TASKS[st.task].load); Q.mode = null; Q.paths = null; build(Q, compute(qs)); drawCracks(Q); }
-    forces(res, 0); labels(res); cues(res);
-    if (ui.flow) { startFlow(res, 4000); ui.flow = false; }
-    U.gauge([['Bending', 'A<sub>s</sub> ' + fm(res.AsReq, 0) + ' / ' + fm(res.AsProv, 0) + ' mm²/m', Math.max(res.uB, res.uK)],
-      ['Deflection', 'L/d ' + fm(res.defl.actual, 1) + ' / ' + ldA(res), res.uD],
-      [res.two ? 'Long span' : 'Distribution', 'A<sub>s</sub> ' + fm(res.AsReq2, 0) + ' / ' + fm(res.AsProv2, 0) + ' mm²/m', res.uB2]]);
+    fa.visible = false; ribbons(res); labels(res); // V2-03: no arrows, cues or particles at rest
+    ui.flow = false; flow.until = 0;
+    U.gauge(null); // V2-03: the gauge repeated the panel checks; the section inset sits there now
     formulas(res);
     var t = task(), s = st;
     $('#dlH').textContent = t.name;
@@ -549,7 +567,7 @@
     $('#dlv_lx').textContent = fm(s.lx, 2) + ' m'; $('#dlv_ly').textContent = fm(s.ly, 2) + ' m';
     $('#dlv_dead').textContent = fm(s.dead, 1); $('#dlv_imp').textContent = fm(s.imp, 1);
     $('#dlv_t').textContent = s.t; $('#dlv_cover').textContent = s.cover;
-    $('#dlv_dia').textContent = 'Y' + s.dia; $('#dlv_s').textContent = s.s; $('#dlv_dia2').textContent = 'Y' + s.dia2; $('#dlv_s2').textContent = s.s2;
+    $('#dlv_dia').textContent = s.dia + ' mm'; $('#dlv_s').textContent = s.s; $('#dlv_dia2').textContent = s.dia2 + ' mm'; $('#dlv_s2').textContent = s.s2;
     $('#dlB1').textContent = res.two ? 'Short span bars (mm)' : 'Main bars (mm)';
     $('#dlB2').textContent = res.two ? 'Long span bars (mm)' : 'Distribution (mm)';
     $('#dlY').innerHTML = 'l<sub>y</sub> / l<sub>x</sub> = ' + fm(res.Ly, 2) + ' / ' + fm(res.Lx, 2) + ' = ' + fm(res.type.ratio, 2) + '<span class="ty">' + (res.two ? 'TWO-WAY' : 'ONE-WAY') + '</span>';
@@ -557,67 +575,123 @@
     var o = res.ok;
     $('#dlC').innerHTML = [['K ≤ 0.156', o.K], ['Steel ' + fm(res.AsProv, 0) + ' ≥ ' + fm(res.AsReq, 0), o.steel], ['Spacing', o.spacing],
       [(res.two ? 'Long span ' : 'Distribution ') + fm(res.AsProv2, 0) + ' ≥ ' + fm(res.AsReq2, 0), o.steel2], [(res.two ? 'Long span' : 'Distribution') + ' spacing', o.spacing2],
-      ['L/d ' + fm(res.defl.actual, 1) + ' < ' + ldA(res), o.defl]].map(function (c) { return '<span class="' + (c[1] ? 'ok' : '') + '">' + (c[1] ? '✓ ' : '✕ ') + c[0] + '</span>'; }).join('');
+      [ldIn(res) ? 'L/d ' + fm(res.defl.actual, 1) + ' < ' + ldA(res) : 'Bars too far apart for span over depth', o.defl]].map(function (c) { return '<span class="' + (c[1] ? 'ok' : '') + '">' + (c[1] ? '✓ ' : '✕ ') + c[0] + '</span>'; }).join('');
     $('#dlX').setAttribute('aria-pressed', ui.cmp ? 'true' : 'false');
     U.banner(null); if (U.why) U.why(null);
     U.dirty = true;
+    v2('draw', res);
     U.emit('design', { pass: res.pass, task: st.task });
   }
 
-  // ---- Test: 2 to 4 s of loading and its consequence at the exact place, then redesign at once
+  // ---- Test: the loading and its consequence at the exact place, then redesign at once
   function setBusy(b) { ui.busy = b; U.locked = b; box.querySelectorAll('button').forEach(function (x) { x.disabled = b; }); }
-  function callout(res) {
+  function callout(res) { // the numbers behind the scene (Formulas and the fail scenes may use it; the banner says one plain sentence)
     var s = res.s;
-    if (res.mode === 'crush') return 'K ' + fm(Math.max(res.f.K, res.f2 ? res.f2.K : 0), 3) + ' &gt; 0.156: the top concrete crushes. Make the slab thicker.';
-    if (res.mode === 'bend') return !res.ok.steel ? 'A<sub>s,prov</sub> ' + fm(res.AsProv, 0) + ' &lt; A<sub>s</sub> ' + fm(res.AsReq, 0) + ' mm²/m: the bars at mid-span yield.' : 'Long span: A<sub>s,prov</sub> ' + fm(res.AsProv2, 0) + ' &lt; ' + fm(res.AsReq2, 0) + ' mm²/m.';
-    if (res.mode === 'defl') return 'L/d ' + fm(res.defl.actual, 1) + ' &gt; ' + ldA(res) + ': too thin for a ' + fm(res.Lx, 2) + ' m span.';
-    if (res.mode === 'spacing') return !res.ok.steel2 ? 'Distribution bars ' + fm(res.AsProv2, 0) + ' &lt; ' + fm(res.AsReq2, 0) + ' mm²/m minimum.' : 'Spacing ' + (res.ok.spacing ? s.s2 : s.s) + ' mm is outside the limits.';
+    if (res.mode === 'crush') return 'K ' + fm(Math.max(res.f.K, res.f2 ? res.f2.K : 0), 3) + ' is more than 0.156: the top concrete crushes.';
+    if (res.mode === 'bend') return !res.ok.steel ? 'Steel ' + fm(res.AsProv, 0) + ' mm²/m is less than the ' + fm(res.AsReq, 0) + ' mm²/m needed.' : 'Long span steel ' + fm(res.AsProv2, 0) + ' mm²/m is less than the ' + fm(res.AsReq2, 0) + ' mm²/m needed.';
+    if (res.mode === 'defl') return 'Span over depth ' + fm(res.defl.actual, 1) + ' is more than the ' + ldA(res) + ' allowed.';
+    if (res.mode === 'spacing') return !res.ok.steel2 ? 'Distribution bars give ' + fm(res.AsProv2, 0) + ' mm²/m, less than the minimum ' + fm(res.AsReq2, 0) + ' mm²/m.' : 'Spacing ' + (res.ok.spacing ? s.s2 : s.s) + ' mm is outside the limits.';
     return '';
+  }
+  // one scene per cause: banner title, the one plain sentence (V2-02), the failure label beside the slab, the voice line
+  var SCENE = {
+    crush: { title: 'Concrete crushing', label: 'The top of the slab crushes at mid span', line: 's2d08', why: 'The slab is too shallow for this moment, so the concrete at the top crushes.' },
+    bend: { title: 'Bending failure at mid span', label: 'Cracks under the slab at mid span', line: 's2d05', why: 'The slab had too little steel for the load, so the bars stretched and the cracks opened underneath.' },
+    yield: { title: 'Yield lines: the panel is overloaded', label: 'Yield lines under the panel', line: 's2d07', why: 'The panel had too little steel for the load, so cracks opened from the corners to the middle.' },
+    defl: { title: 'Too much sag', label: 'The slab sags at mid span', line: 's2d06', why: 'The slab is too thin for its span, so it sags too much.' },
+    spacing: { title: 'Too little distribution steel', label: '', line: 's2v05', why: LINES.s2v05 }
+  };
+  function sceneInfo(m, res) {
+    var o = SCENE[m]; if (!o) return null;
+    if (m === 'spacing' && res && res.ok.steel2) return { title: 'Bars too far apart', label: '', line: 's2d09', why: 'The bars are too far apart for this slab. Bring them closer.' };
+    return o;
+  }
+  // the scene of a Test: the first failing check of the OPEN step (v2ui.js sets V2X.stepMode, plan S2 section 9 row 3b),
+  // else the lab's global mode; a two-way steel failure plays the yield lines
+  function sceneOf(res) {
+    var m = V2X.stepMode ? V2X.stepMode(res) : res.mode;
+    return m === 'bend' && res.two ? 'yield' : m;
+  }
+  // first failing check of a list (precedence crush > bend > defl > spacing, as res.mode), mapped to its scene
+  var STEP_CHECKS = { all: ['K', 'steel', 'steel2', 'spacing', 'spacing2', 'defl'] };
+  function stepMode(res, ids) {
+    ids = ids || STEP_CHECKS.all; var o = res.ok, has = function (k) { return ids.indexOf(k) >= 0 && !o[k]; };
+    if (has('K')) return 'crush';
+    if (has('steel') || (res.two && has('steel2'))) return res.two ? 'yield' : 'bend';
+    if (has('defl')) return 'defl';
+    if (has('spacing') || has('spacing2') || has('steel2')) return 'spacing';
+    return null;
+  }
+  function fadeArrows(ms) { // the load arrows fade out (V2-03: the load shows only during the Test)
+    var mats = [];
+    fa.traverse(function (o) { if (o.material && !o.userData.fade) { o.material = o.material.clone(); o.material.transparent = true; o.userData.fade = 1; } if (o.material) mats.push(o.material); });
+    return U.anim(ms || 400, function (t) { mats.forEach(function (m) { m.opacity = 1 - t; }); U.dirty = true; }).then(function () { fa.visible = false; U.dirty = true; });
   }
   async function test() {
     var tk0 = st.task; // delta review L4: a step change during Test must not count the result for the other step
     if (ui.busy) return;
     if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; draw(); }
-    var res = ui.res, m = res.mode, two = res.two, qres = ui.cmp ? Q.res : null;
+    var res = ui.res, m = sceneOf(res), two = res.two, qres = ui.cmp ? Q.res : null;
+    var last = V2X.lastStep ? !!V2X.lastStep() : true; // counting guard: only the task's last step may count the task
+    ui.mode = m; ui.failed = !!m; ui.tested = true; P.scene = m;
     setBusy(true);
     try {
-      U.banner(null); U.unlabel('l4x'); U.unlabel('l4e');
-      if ((m === 'defl' || !m) && ui.eye) { ui.eye = false; build(P, res); if (qres) build(Q, qres); labels(res); }
+      U.banner(null); U.unlabel('l4x'); U.unlabel('l4e'); rib.visible = false;
+      if ((m === 'defl' || m === 'spacing' || !m) && ui.eye) { ui.eye = false; build(P, res); if (qres) build(Q, qres); labels(res); }
       await U.shot(shot(), 450);
-      startFlow(res, 3800);
-      U.sfx('thud', 0.5);
-      await U.anim(650, function (t) { forces(res, 1.6 * (1 - t) * (1 - t)); });
-      // deflected shape, exaggerated by a stated factor
-      var Aok = 0.05 + 0.05 * Math.min(1, res.uD / 100), Aend = m === 'defl' ? 0.28 + 0.1 * Math.min(1, res.uD / 100 - 1) : m === 'bend' || m === 'crush' ? 0.16 : Aok;
-      fa.visible = false;
-      if (m === 'defl' || m === 'bend' || m === 'crush') U.sfx('creak');
-      if (!ui.eye) {
-        await U.anim(800, function (t) { var e = t * t * (3 - 2 * t); P.A = Aend * e; deform(P); if (qres) { Q.A = (0.05 + 0.05 * Math.min(1, qres.uD / 100)) * e; deform(Q); } });
-        U.label('l4e', [BASE.x - res.s.lx / 2, HS - Aend - 0.15, BASE.z + res.s.ly / 2 + 0.3], 'deflected shape drawn × ' + fm(Aend * 1000 / Math.max(0.1, res.delta), 0) + ' (δ about ' + fm(res.delta, 1) + ' mm, elastic estimate)', 'm', 7);
-      }
-      if (m === 'bend' || m === 'crush' || m === 'defl') {
-        P.mode = m === 'bend' && two ? 'yield' : m === 'crush' ? 'bend' : m; P.paths = null;
-        if (m !== 'defl') { // See inside: the failing bars and the cracks through translucent concrete
-          var keepA = P.A; ui.eye = true; build(P, res); P.A = keepA; deform(P); labels(res);
-        }
-        U.sfx('crack');
-        await U.anim(900, function (t) { P.crack = t; drawCracks(P); });
-        U.impact([BASE.x, HS - P.A, BASE.z], { sfx: 'fail', size: 0.8 });
-        var tt = m === 'crush' ? 'Concrete crushing' : m === 'defl' ? 'Too much deflection' : two ? 'Yield lines: panel overloaded' : 'Bending failure at mid-span';
-        U.banner({ t: tt, b: callout(res) });
-        U.label('l4x', [BASE.x + 0.3, HS - P.A - 0.5, BASE.z + res.s.ly / 2 + 0.2], P.mode === 'yield' ? 'YIELD LINES on the soffit, corners to the middle' : m === 'crush' ? 'top face crushes at mid-span' : m === 'defl' ? 'sags too much, shape drawn exaggerated' : 'flexural cracks across the soffit at mid-span', 'bad', 7);
-        say(m === 'crush' ? 's2d08' : m === 'defl' ? 's2d06' : two ? 's2d07' : 's2d05');
-      } else if (m === 'spacing') {
-        U.sfx('fail');
-        U.banner({ t: 'Check the bars', b: callout(res) });
-        say('s2d09');
+      v2('testStart', P, res);
+      var Aok = 0.05 + 0.05 * Math.min(1, res.uD / 100), Aend = m === 'defl' ? 0.28 + 0.1 * Math.min(1, res.uD / 100 - 1) : m === 'bend' || m === 'yield' || m === 'crush' ? 0.16 : Aok;
+      var info = sceneInfo(m, res);
+      var ctx = { // what v2fail.js may use (contract: fix/qa/s2-seam-sim3.md)
+        scene: m, two: two, qres: qres, last: last, task: tk0, Aok: Aok, Aend: Aend,
+        title: info && info.title, sentence: info && info.why, label: info && info.label, line: info && info.line,
+        callout: callout, say: say, sfx: function (n, v) { U.sfx(n, v); },
+        dropArrows: function (ms) { fa.visible = true; return U.anim(ms || 650, function (t) { forces(res, 1.6 * (1 - t) * (1 - t)); }); },
+        fadeArrows: fadeArrows,
+        sag: function (A, ms) { var a0 = P.A, q0 = Q.A; return U.anim(ms || 800, function (t) { var e = t * t * (3 - 2 * t); P.A = a0 + (A - a0) * e; deform(P); if (qres) { Q.A = q0 + ((0.05 + 0.05 * Math.min(1, qres.uD / 100)) - q0) * e; deform(Q); } }); },
+        toEye: function () { var keepA = P.A; ui.eye = true; build(P, res); P.A = keepA; deform(P); labels(res); U.toolOn && U.toolOn('eye', true); },
+        crack: function (mode, ms) { P.mode = mode; P.paths = null; return U.anim(ms || 900, function (t) { P.crack = t; drawCracks(P); }); },
+        banner: function () { if (info) U.banner({ t: info.title, b: info.why }); },
+        sayLine: function () { if (info) return say(info.line); }
+      };
+      if (V2X.fail && m) { // v2fail.js plays the failure scene (V2-02); the old branches below stay as the fallback
+        await V2X.fail(P, res, m, ctx);
       } else {
+        U.sfx('thud', 0.5);
+        await ctx.dropArrows(650);
+        if (m === 'defl' || m === 'bend' || m === 'yield' || m === 'crush') U.sfx('creak');
+        if (!ui.eye) {
+          await ctx.sag(Aend, 800);
+          if (m === 'defl') U.label('l4e', [BASE.x - res.s.lx / 2, HS - Aend - 0.15, BASE.z + res.s.ly / 2 + 0.3], 'Sag drawn × ' + fm(Aend * 1000 / Math.max(0.1, res.delta), 0) + '. Real sag about ' + fm(res.delta, 1) + ' mm.', 'm', 7);
+        }
+        await fadeArrows(400);
+        if (m === 'bend' || m === 'yield' || m === 'crush' || m === 'defl') {
+          P.mode = m === 'crush' ? 'bend' : m; P.paths = null;
+          if (m !== 'defl') ctx.toEye(); // See inside as the last beat: the failing bars through glassy concrete
+          U.sfx('crack');
+          await U.anim(900, function (t) { P.crack = t; drawCracks(P); });
+          U.impact([BASE.x, HS - P.A, BASE.z], { sfx: 'fail', size: 0.8 });
+          U.banner({ t: info.title, b: info.why });
+          U.label('l4x', [BASE.x + 0.3, HS - P.A - 0.5, BASE.z + res.s.ly / 2 + 0.2], info.label, 'bad', 7);
+          say(info.line);
+        } else if (m === 'spacing') {
+          U.sfx('fail');
+          U.banner({ t: info.title, b: info.why });
+          say(info.line);
+        }
+      }
+      if (!m) {
         U.sfx('ok');
         var ok = loadsOk(), tl = task().load;
-        if (ok) U.banner({ ok: true, hold: true, t: 'Holds', b: 'bending ' + fm(Math.max(res.uB, res.uK), 0) + ' % · ' + (two ? 'long span ' : 'distribution ') + fm(res.uB2, 0) + ' % · deflection ' + fm(res.uD, 0) + ' %' });
-        else U.banner({ ok: true, hold: true, t: 'Holds, but not for this task', b: 'Set the task values to count it: spans ' + fm(tl.lx, 2) + ' × ' + fm(tl.ly, 2) + ' m, dead ' + fm(tl.dead, 1) + ' and imposed ' + fm(tl.imp, 1) + ' kN/m², cover ' + tl.cover + ' mm' + (tl.dia ? ', ' + tl.dia + ' mm bars' : '') + '. Start again keeps your bars.' });
-        if (st.task === tk0) U.emit('test', { stood: true, task: st.task, loads: ok });
+        if (!last) U.banner({ ok: true, hold: true, t: 'Holds', b: V2X.holdText ? V2X.holdText() : 'This step passes.' });
+        else {
+          startFlow(res, 3800); // the load path, once, on a pass (V2-03)
+          if (ok) U.banner({ ok: true, hold: true, t: 'Holds', b: 'The slab carries the load and every check passes.' });
+          else U.banner({ ok: true, hold: true, t: 'Holds, but not for this task', b: 'Set the task values to count it: spans ' + fm(tl.lx, 2) + ' × ' + fm(tl.ly, 2) + ' m, dead ' + fm(tl.dead, 1) + ' and imposed ' + fm(tl.imp, 1) + ' kN/m², cover ' + tl.cover + ' mm' + (tl.dia ? ', ' + tl.dia + ' mm bars' : '') + '. Start again keeps your bars.' });
+          if (st.task === tk0) U.emit('test', { stood: true, task: st.task, loads: ok });
+        }
       }
+      v2('testEnd', P, res, ui.failed);
       await U.wait(500);
     } finally { setBusy(false); }
   }
@@ -630,21 +704,34 @@
     if (!keepBars) Object.assign(st, t.start);
   }
   U.tool('reset', function () { if (ui.busy) return; U.mark(); preset(st.task, true); req(true); U.shot(shot(), 900); });
-  U.tool('eye', function () {
+  function eyeTool() {
     ui.eye = !ui.eye;
     if (ui.res) { var md = P.mode, cr = P.crack; build(P, ui.res); P.mode = md; P.crack = cr; drawCracks(P); if (ui.cmp && Q.res) build(Q, Q.res); labels(ui.res); }
-    U.dirty = true; U.emit('eye');
-  });
+    U.dirty = true; U.toolOn && U.toolOn('eye', ui.eye); U.emit('eye'); // M1: the rail button follows See inside
+  }
+  U.tool('eye', eyeTool);
   U.drag(null);
   U.cfg.praise = LINES.s2d10;
 
+  // ---- v2 export (contract: fix/qa/s2-seam-sim3.md). Every v2 file uses only this object.
+  window.__S2 = { E: E, U: U, R: R, V: V, C: C, M: M, st: st, ui: ui, tasks: TASKS, LIM: LIM, DIAS: DIAS, SPACINGS: SPACINGS,
+    X: V2X, on: function (ev, f) { (V2ON[ev] = V2ON[ev] || []).push(f); },
+    compute: compute, ldIn: ldIn, draw: function () { if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; } draw(); },
+    req: function (f) { req(f); }, test: function () { return test(); }, preset: preset, bump: bump, eye: function () { eyeTool(); },
+    say: say, LINES: LINES, CLIPS: CLIPS, task: task, loadsOk: loadsOk,
+    P: P, Q: Q, BASE: BASE, HS: HS, BW: BW, CMPX: CMPX, root: root, groups: { fa: fa, rib: rib, flow: flowG },
+    shot: function () { return shot(); }, build: build, deform: deform, shapeF: shapeF, drawCracks: drawCracks, crackPaths: crackPaths,
+    barSet: barSet, drawBars: drawBars, forces: forces, fadeArrows: fadeArrows, ribbons: ribbons, labels: labels, startFlow: startFlow,
+    mats: { crack: crackM, steel: steelM, steelHot: steelHot, conc: concM },
+    stepMode: stepMode, sceneOf: sceneOf, SCENE: SCENE, sceneInfo: sceneInfo, callout: callout, fm: fm };
+
   var steps = [
-    { t: 'Task 46', prompt: 'Design the one-way slab so every check passes, then press Test', shot: shot,
-      enter: function () { preset(0); req(true); say('s2d01'); },
+    { t: 'Task 46', prompt: 'Design the one way slab so every check passes, then test it', shot: shot,
+      enter: function () { preset(0); ui.tested = false; ui.cmp = false; req(true); if (!V2X.introVoice) say('s2d01'); }, // v2ui.js speaks the card line (s2v01) instead
       test: function (ev, d) { return ev === 'test' && d && d.stood && d.task === 0 && d.loads && loadsOk(); },
       after: function () { ui.done[0] = true; say('s2d02'); } },
-    { t: 'Task 48', prompt: 'Check the two-way panel, fix what fails, then press Test', shot: shot,
-      enter: function () { preset(1); req(true); say('s2d03'); },
+    { t: 'Task 48', prompt: 'Check the two way panel, fix what fails, then test it', shot: shot,
+      enter: function () { preset(1); ui.tested = false; ui.cmp = false; req(true); if (!V2X.introVoice) say('s2d03'); },
       test: function (ev, d) { return ev === 'test' && d && d.stood && d.task === 1 && d.loads && loadsOk(); },
       after: function () { ui.done[1] = true; say('s2d04'); } }
   ];

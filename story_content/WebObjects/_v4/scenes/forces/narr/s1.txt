@@ -1,0 +1,1 @@
+Shear jumps where the load sits. Where it crosses zero, the bending is greatest.

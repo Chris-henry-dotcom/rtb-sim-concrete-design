@@ -1,0 +1,1 @@
+A free body diagram shows the beam alone, with its load and the support reactions. The reactions add up to the load: the beam is in equilibrium.

@@ -1,0 +1,1 @@
+A roller lets the beam slide and turn. A pin lets it turn. A fixed end lets nothing move.

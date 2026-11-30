@@ -1,0 +1,5 @@
+# Slab (scene 13), Imani; captions use the same text
+s1 | A long panel carries its load one way, to its two long beams. A squarer panel, both ways.
+s2 | This panel is long. Pick how it spans, its thickness and the main bars.
+s3 | Distribution bars run across the main bars. They hold them in place and stop shrinkage cracks.
+s4 | Too little steel. The bars stretch at mid span, the underside cracks and the slab folds.

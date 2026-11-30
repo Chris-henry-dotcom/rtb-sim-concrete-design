@@ -1,0 +1,73 @@
+/* BDCBD501 v3 course intro (INTRO track), inside HOME's 1920 x 1080 #ui. Without the kit shell: the old intro rect.
+   With the kit shell (#intro.kit, set by v3intro.js when #v3band / __V3H / #v3rail is there): the free area x 252..1920,
+   y 62..990 (right of the rail, under the title bar); the kit's Back/Next and caption stay visible below it and drive the
+   beats through #iBack / #iNext, so the intro's own Back/Next are hidden there. */
+#intro{position:absolute;left:28px;top:104px;width:1400px;height:888px;z-index:4;overflow:hidden;background:#20242a;border-radius:6px;
+ font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
+#intro[hidden]{display:none}
+#intro .v{position:absolute;inset:0;background:linear-gradient(#56657a 0,#6d7685 46%,#4a4640 54%,#3a3733 100%)}
+#v3iCv{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .5s}
+#intro.gl #v3iCv{opacity:1}
+#v3iTags{position:absolute;inset:0;pointer-events:none}
+.v3t{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;padding:5px 10px;border-radius:4px;
+ background:rgba(18,24,32,.82);color:#fff;font-size:15px;line-height:1.25;font-weight:600;opacity:0;transition:opacity .35s}
+.v3t.on{opacity:1}.v3t small{display:block;font-weight:400;font-size:13px;color:#d5dde6}
+.v3t.v3dim{background:rgba(18,24,32,.6)}
+.v3t.v3go{background:#2f9e44}.v3t.v3bl{background:#1c7ed6}.v3t sub{font-size:11px;line-height:0;vertical-align:-3px;margin-right:3px}
+#v3iCard{position:absolute;inset:0;pointer-events:none}
+.v3c{position:absolute;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s}
+.v3c.on{opacity:1;transform:none}
+.v3props{right:24px;top:24px;width:250px;background:#12355b;border-radius:6px;padding:12px 14px}
+.v3props div{display:flex;align-items:center;gap:12px;padding:7px 0;font-size:15px}.v3props div+div{border-top:1px solid rgba(255,255,255,.15)}
+.v3props b{font-size:18px;min-width:96px}.v3props span{color:#cfe0f1}
+.v3bbs{left:50%;bottom:118px;transform:translate(-50%,8px);background:#fff;color:#1f2933;border-radius:6px;overflow:hidden;min-width:720px}
+.v3bbs.on{transform:translate(-50%,0)}
+.v3bbs table{border-collapse:collapse;width:100%;font-size:16px}
+.v3bbs th{background:#1c7ed6;color:#fff;font-weight:600;text-align:left;padding:8px 14px;font-size:14px}
+.v3bbs td{padding:10px 14px;height:52px;border-top:1px solid #e3e8ee;font-weight:600;font-size:18px}
+.v3bbs td i{font-style:normal;opacity:0;transition:opacity .3s}.v3bbs td.on i{opacity:1}.v3bbs td.on{background:#eef6ff}
+.v3fbd{left:50%;bottom:112px;transform:translate(-50%,8px);background:#fff;border-radius:6px;padding:8px 18px 10px}
+.v3fbd.on{transform:translate(-50%,0)}
+.v3labs{left:50%;bottom:112px;transform:translate(-50%,8px);display:flex;gap:10px}
+.v3labs.on{transform:translate(-50%,0)}
+.v3labs div{width:150px;padding:10px 12px;border-radius:6px;background:rgba(38,38,38,.88);border-left:4px solid transparent;font-size:15px;line-height:1.25;transition:background .3s,border-color .3s}
+.v3labs div b{display:block;font-size:13px;color:#9fb3c8;font-weight:600;margin-bottom:3px}
+.v3labs div.on{background:#12355b;border-left-color:#4fb3ff}
+#v3iNav{position:absolute;left:20px;bottom:20px;display:flex;align-items:center;gap:10px;pointer-events:auto}
+#v3iNav button{height:44px;padding:0 20px;border-radius:6px;font:600 16px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+#iBack{background:rgba(20,22,26,.6);color:#fff;border:1.5px solid rgba(255,255,255,.55)}#iBack[disabled]{opacity:.35;cursor:default}
+#iNext{background:#1c7ed6;color:#fff;border:0}#iNext:hover{background:#1971c2}
+#v3iNav svg{width:18px;height:18px}
+#v3iDots{display:flex;gap:6px;margin-left:8px}#v3iDots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.45)}#v3iDots i.on{background:#fff;width:22px;border-radius:4px}
+#iSkip{position:absolute;right:20px;bottom:30px;background:rgba(20,22,26,.45);border:0;border-radius:4px;color:#fff;font:500 15px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
+#iSkip:hover{background:rgba(20,22,26,.7)}
+#intro.kit{left:252px;top:62px;width:1668px;height:928px;border-radius:0;z-index:10}
+#intro.kit #v3iNav{display:none}#intro.kit #iSkip{bottom:20px}
+.v3chain{left:24px;top:22px;display:flex;align-items:center;gap:8px;background:rgba(18,24,32,.78);border-radius:6px;padding:8px 12px}
+.v3chain span{font-size:15px;font-weight:600;color:rgba(255,255,255,.45);transition:color .3s}.v3chain span.on{color:#fff}.v3chain i{font-style:normal;color:rgba(255,255,255,.5)}
+.v3t.v3dimt{background:rgba(255,255,255,.92);color:#1f2933;font-weight:700}.v3t.v3below{transform:translate(-50%,0)}
+
+/* units (owner 23 Nov 07:55Z): the unit title card in the manufacturing style, the unit tag, pause, the support types */
+#v3iUnit{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(14,22,32,0);transition:background .4s;visibility:hidden}
+#intro.ucard #v3iUnit{visibility:visible;background:rgba(14,22,32,.55)}
+.v3u{width:820px;background:#fff;color:#1f2933;border-radius:6px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35);opacity:0;transform:translateY(10px);transition:opacity .45s,transform .45s}
+#v3iUnit.on .v3u{opacity:1;transform:none}
+.v3uband{background:#0f4a80;border-bottom:3px solid #2a9df4;color:#fff;font-size:30px;font-weight:700;padding:22px 30px;line-height:1.2}
+.v3uband span{color:#cfe3f7}.v3uband i{font-style:normal;margin:0 12px;color:#9cc7ee}
+.v3ubody{padding:22px 30px 26px}
+.v3ubody p{margin:0 0 16px;font-size:20px;line-height:1.4;color:#33414e}
+.v3ubody ol{margin:0;padding:0;list-style:none;counter-reset:r;border-top:1px solid #e3e8ee}
+.v3ubody li{counter-increment:r;display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #e3e8ee;font-size:19px;font-weight:600;opacity:0;transform:translateX(-8px);transition:opacity .35s,transform .35s}
+.v3ubody li::before{content:counter(r);width:28px;height:28px;border-radius:50%;background:#1c7ed6;color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
+#v3iUnit.on li{opacity:1;transform:none}
+#v3iUnitTag{position:absolute;left:24px;top:20px;padding:7px 12px;border-radius:4px;background:rgba(18,24,32,.78);color:#fff;font-size:15px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none}
+#v3iUnitTag.on{opacity:1}#v3iUnitTag b{color:#8fc8ff;margin-right:8px;font-weight:700}
+.v3chain{top:66px}
+.v3props{top:66px}
+.v3sup{left:50%;bottom:112px;transform:translate(-50%,8px);background:#fff;border-radius:6px;padding:10px 18px 4px}
+.v3sup.on{transform:translate(-50%,0)}
+.v3sup .v3si{opacity:0;transition:opacity .4s}.v3sup .v3si.on{opacity:1}
+#iPause{display:inline-flex;align-items:center;gap:8px}
+#v3iNav #iPause{height:44px;padding:0 18px;border-radius:6px;font:600 16px Inter,"Segoe UI",Arial,sans-serif;cursor:pointer;background:rgba(20,22,26,.6);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
+#v3nav #iPause{background:rgba(255,255,255,.92);border:1.5px solid var(--v3-blue,#1c7ed6);color:var(--v3-blue,#1c7ed6)}
+#iPause svg{width:16px;height:16px}

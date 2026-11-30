@@ -1,0 +1,5 @@
+# The short 2D intro before the first scene (v4): Imani voice, one clip per card; the card shows the same text. KEY | text
+intro1 | This is a building site and a workshop. You see reinforced concrete carry load.
+intro2 | There are four units. You can open any scene from the list on the left.
+intro3 | In some steps you just watch. In others you choose sizes or bars, press Test and see if it holds.
+intro4 | Use Next and Back to move. The fx button shows the formulas.

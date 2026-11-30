@@ -1,0 +1,1 @@
+Change the width and the depth until the beam is stiff enough.

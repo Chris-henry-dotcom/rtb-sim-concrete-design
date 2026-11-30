@@ -1,0 +1,20 @@
+# BDCBD501 v3 course intro, Imani lines (23 Nov, by the manual's units). KEY | text
+# unit 1: interpret structural details
+v3i10 | Unit one. Interpret structural details: the properties of reinforced concrete, its sections and the bar bending schedule.
+v3i03 | Reinforced concrete is concrete and steel together. Concrete takes the squeeze, steel takes the pull.
+v3i11 | A section has a width, a depth and a cover over the bars. These sizes give its area and its strength.
+v3i04 | A drawing cuts the beam across to show bars, stirrups and cover, and along to show their spacing.
+v3i05 | A bar bending schedule lists every bar: its mark, size, number, length and shape.
+# unit 2: analyze structural member connections
+v3i20 | Unit two. Analyze structural member connections: how members join, how they are supported and the support reactions.
+v3i21 | Members meet at connections. The slab sits on the beam, the beam joins the column, and the column stands on the footing.
+v3i22 | A support holds a member up. A pin lets it turn, a roller lets it turn and slide, and a fixed support stops both.
+v3i23 | A free body diagram shows the beam alone, with its load and the support reactions. The reactions add up to the load: the beam is in equilibrium.
+# unit 3: determine forces acting on structural members
+v3i30 | Unit three. Determine forces acting on structural members: find the loads, apply them and balance the forces.
+v3i02 | Dead load is the building's own weight: slab, screed, tiles and walls. Live load is people and furniture.
+v3i01 | Every load flows down through slab, beam, column and footing into the soil, and the soil pushes back.
+v3i31 | The load outside makes forces inside the beam: a squeeze at the top and a pull in the bottom bars. Together they balance it.
+# unit 4: design reinforced concrete structural elements
+v3i40 | Unit four. Design reinforced concrete structural elements: you design each member yourself, in six labs.
+v3i07 | Six labs follow the load path: loads, footing, column, beam, slab, then the whole building. Start with lab one.

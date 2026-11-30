@@ -1,0 +1,3 @@
+# Serviceability (v4, Unit 4): Imani voice, one clip per step; captions are the same text. KEY | text
+s1 | This floor is strong enough. But it sags too much: the ceiling cracks and the door sticks.
+s2 | Shorten the span or deepen the slab until the sag is allowed.

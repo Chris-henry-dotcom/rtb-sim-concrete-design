@@ -1,0 +1,147 @@
+/* BDCBD501 v3 UI kit: the shell look (fix/v3/SPEC-v3.md sections 1 and 2; the slim rail of the owner's 04:34Z steer).
+   Lab pages: body.v3-lab (V3.lab adds it); HOME: body.v3-home (V3.home). Rail, Back/Next and card rules are shared. Engine DOM kept in the page is restyled or hidden here. */
+:root{--v3-rail:#262626;--v3-bar:#2b2b2b;--v3-line:#3a3a3a;--v3-cur:#333333;--v3-curbar:#4fb3ff;--v3-navy:#12355b;--v3-band:#0f4a80;--v3-bandl:#2a9df4;
+  --v3-blue:#1c7ed6;--v3-go:#2f9e44;--v3-bad:#e03131;--v3-ink:#1f2933;--v3-rw:210px}
+body.v3-lab{--amb:#1c7ed6;--navy:#12355b;--blue:#1c7ed6;--grn:#2f9e44;--red:#e03131}
+
+/* ---- rail (x 0..210) */
+#v3rail{position:absolute;left:0;top:0;width:210px;height:900px;background:var(--v3-rail);z-index:15;display:flex;flex-direction:column;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;border-right:1px solid #1c1c1c}
+#v3rail .v3-mh{flex:none;height:52px;display:flex;align-items:center;padding:0 16px;color:#fff;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border-bottom:1px solid var(--v3-line)}
+#v3rail .v3-mh::after{content:"";position:absolute;left:16px;top:44px;width:34px;height:2px;background:var(--v3-curbar)}
+#v3rail .v3-list{flex:1;min-height:0;overflow:auto;padding:6px 0 8px;scrollbar-width:thin;scrollbar-color:#555 transparent}
+body.v3-lab.sg #v3rail .v3-list{margin-bottom:190px}
+.v3-row{position:relative;display:flex;align-items:center;gap:6px;width:100%;height:30px;border:0;background:none;color:#e9ecef;font:400 13px Inter,"Segoe UI",Roboto,Arial,sans-serif;text-align:left;padding:0 12px 0 16px;cursor:pointer}
+.v3-row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-row:hover{background:#2f2f2f}
+.v3-row.d1{padding-left:28px;color:#cfd4da}.v3-row.d2{padding-left:40px;color:#cfd4da;font-size:12.5px}
+.v3-row.open{color:#fff;font-weight:600}
+.v3-row.cur{background:var(--v3-cur);color:#fff;font-weight:600;cursor:default}
+.v3-row.cur::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--v3-curbar)}
+.v3-row i{flex:none;width:14px;height:14px;display:grid;place-items:center}
+.v3-row i svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.v3-row:focus-visible{outline:2px solid var(--v3-curbar);outline-offset:-2px}
+/* rail: every lab row folds open to its tasks and steps (the chevron, or a click on the open lab's own row) */
+.v3-row .v3-chev{flex:none;width:18px;height:30px;margin-left:-10px;display:grid;place-items:center;border-radius:3px}
+.v3-row .v3-chev svg{width:12px;height:12px;fill:none;stroke:#aab1b9;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.v3-row.open .v3-chev svg{transform:rotate(90deg);stroke:#fff}
+.v3-row .v3-chev:hover{background:rgba(255,255,255,.1)}
+.v3-row.d1,.v3-row.d2{height:27px}
+/* pause / play (title bar of every page) */
+#v3bar .v3-pause{width:40px;height:40px;border-radius:4px;display:grid;place-items:center;color:#fff}
+#v3bar .v3-pause:hover{background:rgba(255,255,255,.08)}
+.v3-pause svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.v3-pause.on svg{fill:#fff}
+.v3-pause.on{background:rgba(79,179,255,.22)!important}
+body.v3-paused *,body.v3-paused *::before,body.v3-paused *::after{animation-play-state:paused!important}
+
+/* ---- Back / Next (bottom left of the view: x 226, y 836, h 44) */
+#v3nav{position:absolute;left:226px;top:836px;display:flex;gap:10px;z-index:12}
+#v3nav button{height:44px;min-width:108px;padding:0 16px;border-radius:4px;font:600 15px Inter,"Segoe UI",Roboto,Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+#v3nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#v3nav .v3-back{background:rgba(255,255,255,.92);border:1.5px solid var(--v3-blue);color:var(--v3-blue)}
+#v3nav .v3-next{background:var(--v3-blue);border:1.5px solid var(--v3-blue);color:#fff}
+#v3nav .v3-next:hover{background:#1971c2}#v3nav button:disabled{opacity:.4;cursor:default}
+#v3nav button:focus-visible{outline:3px solid var(--v3-curbar);outline-offset:2px}
+
+/* ---- title bar: the engine's #bar restyled (x 210..1600, h 52) */
+body.v3-lab #bar{left:210px;right:0;height:52px;padding:0 10px 0 20px;gap:2px;background:var(--v3-bar);border-bottom:1px solid var(--v3-line);box-shadow:none}
+body.v3-lab #bHome,body.v3-lab #pills,body.v3-lab #bBack,body.v3-lab #bNext,body.v3-lab #bar .sp{display:none!important}
+body.v3-lab #ttl{position:static;transform:none;flex:1;align-items:flex-start;height:52px;max-width:none}
+body.v3-lab #ttl b{color:#fff;font-size:16px;font-weight:500}body.v3-lab #ttl small{display:none}
+body.v3-lab #bar .btn.ic{width:40px;height:40px;min-width:40px;border-radius:4px;background:transparent;color:#fff}
+body.v3-lab #bar .btn.ic:hover{background:rgba(255,255,255,.08)}body.v3-lab #bar .btn.ic.off{opacity:.4}
+body.v3-lab #bar .btn.ic b{font-size:12px}
+
+/* ---- removed engine parts (SPEC 0 REPLACE): prompt pill, tool column, banner, legend, old panel, v2 intro card */
+body.v3-lab #prompt,body.v3-lab #rail,body.v3-lab #banner,body.v3-lab #ulg,body.v3-lab #dl,body.v3-lab .v2k-ovl,body.v3-lab #flash{display:none!important}
+body.v3-lab #stage>.v2k-panel{visibility:hidden}
+
+/* ---- signer docked at the rail bottom (210 x 190, the 4:3 render fitted) */
+body.v3-lab #sign{left:0;right:auto;top:auto;bottom:0;width:210px;height:190px;border-radius:0;box-shadow:none;z-index:16;border-top:1px solid var(--v3-line)}
+body.v3-lab #signv canvas{width:100%!important;height:100%!important;object-fit:contain}
+body.v3-lab #sign .nm,body.v3-lab #bSignX{display:none}
+
+/* ---- captions: one line, bottom centre of the view */
+body.v3-lab #cap{left:226px;width:1004px;top:772px;bottom:auto}
+body.v3-lab #cap span{max-width:960px;background:rgba(24,24,24,.78);font-size:16px;line-height:1.35;padding:6px 14px;border-radius:4px}
+
+/* ---- instruction card (x 1250..1584, y 68) */
+#v3card{position:absolute;left:1250px;top:68px;width:334px;max-height:640px;display:flex;flex-direction:column;background:var(--v3-navy);color:#fff;border-radius:6px;padding:16px 16px 12px;z-index:11;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif}
+body.pre #v3card{visibility:hidden}
+#v3card .v3-k{font-size:12px;font-weight:600;color:#a9c4e2;letter-spacing:.02em}
+#v3card .v3-do{margin:4px 0 10px;font-size:19px;line-height:1.3;font-weight:600}
+#v3card .v3-ctl{flex:1 1 auto;min-height:0;overflow:auto}
+#v3card .v3-test{flex:none;width:100%;height:44px;margin-top:12px;border:0;border-radius:4px;background:var(--v3-go);color:#fff;font:700 16px Inter,"Segoe UI",sans-serif;cursor:pointer}
+#v3card .v3-test:hover{background:#2b8a3e}#v3card .v3-test:disabled{opacity:.55;cursor:default}
+#v3card .v3-test:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#v3card .v3-res{display:none;margin-top:10px;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:1.3}
+#v3card .v3-res.show{display:flex}#v3card .v3-res span{flex:1}
+#v3card .v3-res.ok span{color:#8ce99a}#v3card .v3-res.bad span{color:#ff8787}
+#v3card .v3-res.ok::before,#v3card .v3-res.bad::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--v3-go)}
+#v3card .v3-res.bad::before{background:var(--v3-bad)}
+#v3card .v3-why{flex:none;height:28px;padding:0 12px;border-radius:4px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
+body.v3-why #v3card .v3-why{background:#fff;color:var(--v3-navy)}
+#v3card .v3-ic{display:flex;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+#v3card .v3-ic i{flex:1}
+#v3card .v3-ic button{width:32px;height:32px;padding:0;border-radius:4px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+#v3card .v3-ic button:hover{background:rgba(255,255,255,.1)}#v3card .v3-ic button.on{background:#fff;color:var(--v3-navy)}
+#v3card .v3-ic button:disabled{opacity:.3;cursor:default}
+#v3card .v3-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#v3card .v3-fx{font:italic 700 16px "Times New Roman",serif}
+
+/* ---- the V2Kit panel inside the card: only the current step's controls (no task head, given, check list, step list, footer) */
+#v3card .v2k-panel{position:static!important;display:flex!important;visibility:visible;width:auto;max-height:none;overflow:visible;background:transparent;box-shadow:none;border:0;padding:0;margin:0;color:#fff;border-radius:0}
+#v3card .v2k-ph,#v3card .v2k-gv,#v3card .v2k-sl2>li:not(.v2k-cur),#v3card .v2k-chk,#v3card .v2k-blk>h5,#v3card .v2k-sh,#v3card .v2k-intro,#v3card .v2k-ft,#v3card .v2k-sr{display:none!important}
+#v3card .v2k-sl2{margin:0;padding:0;list-style:none;overflow:visible!important;max-height:none}
+#v3card .v2k-sl2>li{margin:0;padding:0;border:0;background:none}
+#v3card .v2k-blk{margin:0!important;padding:0;background:none;border:0}
+#v3card .v2k-in{grid-template-columns:104px minmax(0,1fr) auto;border-bottom:1px solid rgba(255,255,255,.1);padding:7px 0}
+#v3card .v2k-in.v2k-wide{grid-template-columns:104px minmax(0,1fr)}
+#v3card .v2k-in:last-child{border-bottom:0}
+#v3card .v2k-lb{color:#dbe4ee;font-size:13px;font-weight:500}
+#v3card .v2k-hint{color:#a9c4e2}
+#v3card .v2k-num{background:#0d2a49;border-color:rgba(255,255,255,.3)}#v3card .v2k-num input{color:#fff}#v3card .v2k-num i{color:#a9c4e2}
+#v3card .v2k-seg button{background:transparent;border-color:rgba(255,255,255,.35);color:#fff;font-weight:600}
+#v3card .v2k-seg button.on{background:#fff;border-color:#fff;color:var(--v3-navy)}
+#v3card .v2k-stp{background:#0d2a49;border-color:rgba(255,255,255,.3)}#v3card .v2k-stp button{background:rgba(255,255,255,.08);color:#fff}#v3card .v2k-stp output{color:#fff}
+#v3card .v2k-in input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#74c0fc 0 var(--v2k-p,50%),rgba(255,255,255,.25) var(--v2k-p,50%) 100%)}
+#v3card .v2k-in input[type=range]::-webkit-slider-thumb{border-color:#74c0fc}
+
+/* ---- drawers next to the card (right 366 = x 1234), white cards with blue headings */
+.v3-drawer{display:none;position:absolute;right:366px;top:68px;width:320px;background:#fff;color:var(--v3-ink);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.22);z-index:11;padding:10px 12px 12px;font-family:Inter,"Segoe UI",sans-serif}
+.v3-drawer.show{display:block}.v3-drawer .v3-dh{font-size:13px;font-weight:700;color:var(--v3-blue);margin-bottom:6px}
+#v3sec .v2sec{position:static!important;width:auto!important;box-shadow:none!important;background:none!important;display:block!important;opacity:1!important;visibility:visible!important}
+#v3sec .v2sec .k{display:none}
+body.v3-lab #fx{left:auto;right:366px;top:68px;width:400px;max-height:700px;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+body.v3-lab #fx .h{color:var(--v3-blue)}
+body.v3-lab #read{left:auto;right:366px;top:68px;bottom:auto;width:360px;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.22)}
+body.v3-lab.v3-fx #read,body.v3-lab.v3-cap #fx{display:none!important}
+body.v3-lab:not(.v3-fx) #fx{display:none!important}body.v3-lab:not(.v3-cap) #read{display:none!important}
+body.v3-lab #why{display:none!important;left:auto;right:366px;top:68px;bottom:auto;width:420px;border-radius:6px;background:var(--v3-navy);box-shadow:0 6px 24px rgba(0,0,0,.3)}
+body.v3-lab.v3-why #why.show{display:block!important}
+body.v3-lab #why .k{color:#a9c4e2}body.v3-lab #why .eq{color:#fff}
+body.v3-lab #toast{left:728px;top:72px;background:var(--v3-navy);border-radius:4px}
+body.v3-lab #ask{left:728px!important;right:auto!important;top:72px;transform:translateX(-50%)!important;border-top-color:var(--v3-blue);border-radius:6px}
+body.v3-lab #ask .k{color:var(--v3-blue)}
+body.v3-lab #tip{background:var(--v3-navy)}
+
+/* ---- start and end cards: centred in the view, blue not amber */
+body.v3-lab .ovl{background:rgba(20,20,20,.35);backdrop-filter:none}
+body.v3-lab .ovl .card{margin:0 0 0 210px;border-radius:6px;border-top:6px solid var(--v3-blue)}
+body.v3-lab .card .k{color:var(--v3-blue)}body.v3-lab .card h2{color:var(--v3-navy)}body.v3-lab .card .st{color:var(--v3-go)}
+body.v3-lab .card .bs .btn{border-radius:4px}body.v3-lab .card .bs .btn.pri,body.v3-lab .card .go{background:var(--v3-blue);color:#fff;border-radius:4px}
+body.v3-lab .spin{border-top-color:var(--v3-blue)}
+
+/* ---- values and dimension lines only while something changes (SPEC 1), then they fade */
+body.v3-lab #v2ui .v2k-dims,body.v3 [data-v2kind="level"]{transition:opacity .4s}
+body.v3-lab:not(.v3-live) #v2ui .v2k-dims,body.v3-lab:not(.v3-live) [data-v2kind="level"]{opacity:0;visibility:hidden}
+body.v3-lab #v2ui>.v2sec{display:none!important}
+
+/* =====================================================================================================
+   HOME: the 1600 x 900 shell scaled 1.2 over the 1920 x 1080 #ui
+   ===================================================================================================== */
+#v3shell{position:absolute;left:0;top:0;width:1600px;height:900px;transform:scale(1.2);transform-origin:0 0;pointer-events:none;z-index:6}
+#v3shell>*{pointer-events:auto}
+#v3bar{position:absolute;left:210px;right:0;top:0;height:52px;display:flex;align-items:center;gap:4px;padding:0 10px 0 20px;background:var(--v3-bar);border-bottom:1px solid var(--v3-line);font-family:Inter,"Segoe UI",sans-serif}
+#v3bar>b{flex:1;color:#fff;font-size:16px;font-weight:500}
+#v3bar .v3-tools{display:flex;gap:2px}

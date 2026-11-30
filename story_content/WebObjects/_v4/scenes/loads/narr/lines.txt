@@ -1,0 +1,3 @@
+# Loads (v4, Unit 3): Imani voice, one clip per step; captions are the same text. KEY | text
+l1 | Dead load never leaves: the slab, its finishes, the walls. Live load comes and goes: people and furniture.
+l2 | Add each load to the floor. Say if it is dead or live.

@@ -810,8 +810,8 @@ function beamShearDesign({ V_kN, b_mm, d_mm, fcu_MPa, As_mm2, fyv_MPa, linkDia_m
     step('v', 'Shear stress', 'v = V / (b·d)', v_MPa, 'N/mm²', ref, CHIP.BS, note),
     step('vmax', 'Maximum shear stress', 'v max = min(0.8√fcu, 5)', vmax_MPa, 'N/mm²', ref, CHIP.BS, note),
     { ...vc.step, ref: `${BSREF} Table 3.8`, chip: CHIP.BS, note },
-    step('AsvSv', zone === 'design' ? 'Links needed' : 'Minimum links', zone === 'design' ? 'Asv/sv = b(v − vc) / (0.87fyv)' : 'Asv/sv = 0.4b / (0.87fyv)', AsvSv_req, 'mm²/mm', `${BSREF} Table 3.7`, CHIP.BS, note),
-    step('svmax', 'Maximum link spacing', 'sv ≤ 0.75d', svMax_mm, 'mm', `${BSREF} 3.4.5.5`, CHIP.BS, note),
+    step('AsvSv', zone === 'design' ? 'Stirrups needed' : 'Minimum stirrups', zone === 'design' ? 'Asv/sv = b(v − vc) / (0.87fyv)' : 'Asv/sv = 0.4b / (0.87fyv)', AsvSv_req, 'mm²/mm', `${BSREF} Table 3.7`, CHIP.BS, note),
+    step('svmax', 'Maximum stirrup spacing', 'sv ≤ 0.75d', svMax_mm, 'mm', `${BSREF} 3.4.5.5`, CHIP.BS, note),
   ];
   const checks = [check('vmax', 'v ≤ min(0.8√fcu, 5 N/mm²) (else the web crushes)', v_MPa <= vmax_MPa, ref, CHIP.BS, note)];
   let links = null;
@@ -823,13 +823,13 @@ function beamShearDesign({ V_kN, b_mm, d_mm, fcu_MPa, As_mm2, fyv_MPa, linkDia_m
     vCap_MPa = vc_MPa + vs_MPa;
     links = { Asv_mm2, AsvSv_prov, vs_MPa, vCap_MPa, label: `R${linkDia_mm} at ${linkSpacing_mm}` };
     steps.push(
-      step('Asvprov', 'Links provided', `Asv/sv = ${linkLegs} legs × πφ²/4 / sv`, AsvSv_prov, 'mm²/mm', ref, CHIP.BS, note),
-      step('vcap', 'Shear capacity with links', 'v cap = vc + 0.87fyv·Asv / (b·sv)', vCap_MPa, 'N/mm²', ref, CHIP.BS, note),
+      step('Asvprov', 'Stirrups provided', `Asv/sv = ${linkLegs} legs × πφ²/4 / sv`, AsvSv_prov, 'mm²/mm', ref, CHIP.BS, note),
+      step('vcap', 'Shear capacity with stirrups', 'v cap = vc + 0.87fyv·Asv / (b·sv)', vCap_MPa, 'N/mm²', ref, CHIP.BS, note),
     );
     checks.push(
       check('links', 'Asv/sv provided ≥ required', AsvSv_prov >= AsvSv_req - 1e-12, `${BSREF} Table 3.7`, CHIP.BS, note),
-      check('sv', 'Link spacing ≤ 0.75d', linkSpacing_mm <= svMax_mm + 1e-9, `${BSREF} 3.4.5.5`, CHIP.BS, note),
-      check('vcap', 'v ≤ vc + link capacity (else diagonal shear cracks near the supports)', v_MPa <= vCap_MPa + 1e-12, ref, CHIP.BS, note),
+      check('sv', 'Stirrup spacing ≤ 0.75d', linkSpacing_mm <= svMax_mm + 1e-9, `${BSREF} 3.4.5.5`, CHIP.BS, note),
+      check('vcap', 'v ≤ vc + stirrup capacity (else diagonal shear cracks near the supports)', v_MPa <= vCap_MPa + 1e-12, ref, CHIP.BS, note),
     );
   }
   let crackFromSupport_m = null;
@@ -1187,7 +1187,7 @@ function columnDesign({
     Asc_req_mm2 = columnAscAxial({ Pu_kN, fck_MPa: fcu_MPa, Ag_mm2, fy_MPa }).Asc_mm2;
     steps.push(step('Asc', 'Steel required', 'Asc = (Pu − 0.4fck·Ag) / (0.67fy) (fck taken = fcu)', Asc_req_mm2, 'mm²', 'T L4516'));
   }
-  const bsNote = 'The manual gives no column steel limits or link rules. BS 8110 clauses 3.12.5 and 3.12.7 are used.';
+  const bsNote = 'The manual gives no column steel limits or stirrup rules. BS 8110 clauses 3.12.5 and 3.12.7 are used.';
   const rules = columnLinkRules({ barDia_mm: barDia_mm ?? 12, Ag_mm2, linkDia_mm, linkSpacing_mm });
   const Asc_design_mm2 = Math.max(Asc_req_mm2, rules.AscMin_mm2);
   steps.push(step('Ascmin', 'Minimum steel', 'Asc min = 0.4 % Ac', rules.AscMin_mm2, 'mm²', rules.ref, CHIP.BS, bsNote));
@@ -1207,11 +1207,11 @@ function columnDesign({
   }
   if (linkDia_mm !== undefined || linkSpacing_mm !== undefined) {
     steps.push(
-      step('linkDia', 'Minimum link diameter', 'φ link ≥ max(6, φ/4)', rules.linkDiaMin_mm, 'mm', rules.ref, CHIP.BS, bsNote),
-      step('linkS', 'Maximum link spacing', 's ≤ 12 × smallest bar', rules.linkSpacingMax_mm, 'mm', rules.ref, CHIP.BS, bsNote),
+      step('linkDia', 'Minimum stirrup diameter', 'φ stirrup ≥ max(6, φ/4)', rules.linkDiaMin_mm, 'mm', rules.ref, CHIP.BS, bsNote),
+      step('linkS', 'Maximum stirrup spacing', 's ≤ 12 × smallest bar', rules.linkSpacingMax_mm, 'mm', rules.ref, CHIP.BS, bsNote),
     );
-    if (linkDia_mm !== undefined) checks.push(check('linkDia', 'Link diameter ≥ max(6 mm, ¼ bar)', rules.linkDiaOk, rules.ref, CHIP.BS, bsNote));
-    if (linkSpacing_mm !== undefined) checks.push(check('linkS', 'Link spacing ≤ 12 × bar (else the bars buckle between links)', rules.linkSpacingOk, rules.ref, CHIP.BS, bsNote));
+    if (linkDia_mm !== undefined) checks.push(check('linkDia', 'Stirrup diameter ≥ max(6 mm, ¼ bar)', rules.linkDiaOk, rules.ref, CHIP.BS, bsNote));
+    if (linkSpacing_mm !== undefined) checks.push(check('linkS', 'Stirrup spacing ≤ 12 × bar (else the bars buckle between stirrups)', rules.linkSpacingOk, rules.ref, CHIP.BS, bsNote));
   }
   if (slender) steps.unshift(...slender.steps);
   return {

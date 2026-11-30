@@ -18,7 +18,7 @@
   var HS = 3.0;                    // storey height 3.00 m (img39 building, D §7.0)
   var FD = 1.2;                    // founding depth 1.20 m (img39 building, D §7.0)
   var BW = 300;                    // beam width 300 mm (img39 building, D §7.0)
-  var COV = { slab: 25, beam: 25, col: 25, foot: 50 }; // OQ-16: moderate exposure; 50 on blinding
+  var COV = { slab: 25, beam: 25, col: 40, foot: 50 }; // OQ-16: moderate exposure; 50 on blinding; column 40 = calc.mjs moderate and img39 (V10-03; capacity does not use cover). Beam 25 (img39) or 30 (calc moderate): expert Q1
   var BAR = { slab: 10, beam: 16, col: 16, foot: 16, link: 8 };
   var LINK_S = 200;                // beam links R8 at 200 (as drawn), closer when 0.75d < 200
   function linkS(d) { return Math.min(LINK_S, Math.floor(0.75 * d / 25) * 25); }
@@ -47,11 +47,12 @@
     { id: 't2', name: 'Firm clay under the block', ref: 'soil investigation: firm clay, BS 8004 (typical value, to confirm)',
       fix: { n: 3, use: 'class', soil: 'firmClay', a: 4.0, b: 4.5 }, start: null },
     { id: 't3', name: 'A fourth storey', ref: 'the school adds a storey on the soil of Task 55',
-      fix: { n: 4, use: 'class', soil: 'task', a: 4.0, b: 4.5 }, start: null }
+      fix: { n: 4, use: 'class', soil: 'task', a: 4.0, b: 4.5 }, start: { t: 175, D: 500, c: 300, B: 1.80, h: 450 } } // V10-12: starts from a design that passes task 1, so the fourth storey makes the soil fail (127 %)
   ];
 
   // ---- voice: new Imani lines (fix/voice/requests-L6.txt), clips in narr/. A key not in CLIPS runs caption + signer from text.
-  var CLIPS = { s6d01: 1, s6d02: 1, s6d03: 1, s6d04: 1, s6d05: 1, s6d06: 1, s6d07: 1, s6d08: 1, s6d09: 1, s6d10: 1, s6d11: 1, s6d12: 1 };
+  // v2 lines s6v01..s6v06 and s6d13: clips delivered by fix/voice/out (v2/sim3), copied into narr/ with words.json
+  var CLIPS = { s6v01: 1, s6v02: 1, s6v03: 1, s6v04: 1, s6v05: 1, s6v06: 1, s6d13: 1, s6d01: 1, s6d02: 1, s6d03: 1, s6d04: 1, s6d05: 1, s6d06: 1, s6d07: 1, s6d08: 1, s6d09: 1, s6d10: 1, s6d11: 1, s6d12: 1 };
   var LINES = {
     s6d01: 'This is the classroom block. The load flows from the slab to the beams, the columns, the footings and the soil. Change any size and watch every member respond. Then press Test.',
     s6d02: 'It stands. Every member carries its load, and the soil under every footing is safe.',
@@ -65,7 +66,14 @@
     s6d10: 'The beam is too shallow for its span. Make it deeper, or make the span shorter.',
     s6d11: 'The slab is too thin for its span. It sags and cracks underneath. Make it thicker.',
     s6d13: 'The beam is too shallow for its span. The bays are fixed by the task, so make the beam deeper.', // replaces s6d10 (bays are task givens); clip requested in fix/voice/requests-CUE-S6.txt, caption and signer from text until then
-    s6d12: 'Lab six is done. You followed the load path from the slab down to the soil.'
+    s6d12: 'Lab six is done. You followed the load path from the slab down to the soil.',
+    // v2 (V2-S6): the intro card line (replaces s6d01) and one line per panel step
+    s6v01: 'This is the classroom block. You design it for a given load, from the slab down to the soil. When every check passes, test the whole building.',
+    s6v02: 'Start at the top. Choose the slab thickness so that the slab carries its load.',
+    s6v03: 'The slab rests on the beams. Choose the beam depth.',
+    s6v04: 'The beams bring every floor down to the columns. The ground storey column carries the most. Choose the column size.',
+    s6v05: 'The footings spread the load into the soil. Choose the footing width and depth.',
+    s6v06: 'Every member passes. Now test the whole building.'
   };
   function say(key) {
     var text = LINES[key];
@@ -74,9 +82,15 @@
     return U.say('', text);
   }
 
+  // ---- v2 seam (S4 pattern, fix/BRIEF-v2-cdlab.md section 3): v2kit, v2look.js, v2fail.js, v2ui.js and v2qa.js load
+  // after this file and register on window.__S6. v2('event', ...) calls every handler; an override in X (X.fail, X.pass)
+  // replaces a default scene. With no v2 file loaded the lab behaves as before.
+  var V2X = { calm: true }, V2ON = {};
+  function v2(ev, a, b, c) { (V2ON[ev] || []).forEach(function (f) { try { f(a, b, c); } catch (e) { console.error('v2 ' + ev, e); } }); }
+
   // ---- state
   var st = { task: 0, n: 3, use: 'class', soil: 'task', a: 4.0, b: 4.5, t: 150, D: 500, c: 300, B: 1.5, h: 450, look: 'gov', eye: false, cmp: false };
-  var ui = { raf: 0, busy: false, res: null, done: [false, false, false], prev: null, def: null, pulse: true };
+  var ui = { raf: 0, busy: false, res: null, done: [false, false, false], prev: null, def: null, pulse: true, failed: false };
   // a task step counts only with the task's own givens (storeys, use, soil, bays); the member sizes are the trainee's design
   function loadsOk() { var t = TASKS[st.task].fix; return st.n === t.n && st.use === t.use && st.soil === t.soil && Math.abs(st.a - t.a) < 1e-6 && Math.abs(st.b - t.b) < 1e-6; }
   function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return list[0]; }
@@ -183,7 +197,7 @@
 
   // ---- formatting
   function fm(v, dp) { return v === null || v === undefined || isNaN(v) ? '·' : (+v).toFixed(dp); }
-  function pc(u) { return Math.round(100 * u); }
+  function pc(u) { return u <= 1 ? Math.floor(100 * u + 1e-9) : Math.max(101, Math.round(100 * u)); } // V10-06: a pass never reads 100 % rounded up, a fail never reads 100 %
   var DP = { 'kN': 1, 'kN/m²': 2, 'm²': 2, 'm': 2, 'kNm': 1, 'kNm/m': 2, 'kN/m': 2, 'mm': 0, 'mm²': 0, 'mm²/m': 0, 'mm²/mm': 3, 'N/mm²': 3, '': 3 };
   function fv(stp) { return fm(stp.value, DP[stp.unit] === undefined ? 2 : DP[stp.unit]) + (stp.unit ? ' ' + stp.unit : ''); }
   function chip(c) { return c ? ' <span class="l6c' + (c === 'manual' ? '' : c === 'manual note' ? ' n' : ' t') + '">' + c + '</span>' : ''; }
@@ -307,23 +321,25 @@
       for (var i3 = 0; i3 <= 3; i3++) for (var j3 = 0; j3 < 2; j3++) addBox(bw, D, s.b - c, M.conc, gx(i3), y - D / 2, gz(j3) + s.b / 2, { y: 2 }, { part: 'beam', dir: 'z', k: k2, at: [i3, j3], id: 'z' + (i3 === 0 || i3 === 3 ? 'e' : 'i') + '_' + L, tip: (i3 === 0 || i3 === 3 ? 'Edge' : 'Interior') + ' beam' });
       for (var i4 = 0; i4 < 3; i4++) for (var j4 = 0; j4 < 2; j4++) addBox(s.a + (i4 === 0 || i4 === 2 ? 0.15 : 0) , t, s.b + 0.15, M.conc, gx(i4) + s.a / 2 + (i4 === 0 ? -0.075 : i4 === 2 ? 0.075 : 0), y - t / 2, gz(j4) + s.b / 2 + (j4 === 0 ? -0.075 : 0.075), {}, { part: 'slab', k: k2, at: [i4, j4], tip: k2 === n ? 'Roof slab' : 'Floor slab' });
     }
-    drawTrib(res);
+    if (!V2X.calm || ui.v2step === 0) drawTrib(res); // V2-03: the load split shows in the slab step only
     // soil colour in the section
     var so = soilOf();
     if (soilBoxes[1]) { soilBoxes[1].material.color.setHex(so.col); soilBoxes[1].material.opacity = 0.22; }
     applyDef();
+    v2('build', res);
   }
   // tributary areas on the roof slab (T L2711-L2722, figures 39 and 40)
   function drawTrib(res) {
     var y = lvY(st.n) + 0.012, a = st.a, b = st.b, two = res.type.type === 'two-way';
-    var mLong = new R.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.32, depthWrite: false, side: R.DoubleSide, toneMapped: false });
-    var mShort = new R.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.38, depthWrite: false, side: R.DoubleSide, toneMapped: false });
+    var mLong = new R.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: V2X.calm ? 0.18 : 0.32, depthWrite: false, side: R.DoubleSide, toneMapped: false });
+    var mShort = new R.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: V2X.calm ? 0.18 : 0.38, depthWrite: false, side: R.DoubleSide, toneMapped: false });
     function poly(pts, mat) {
       var sh = new R.Shape(); sh.moveTo(pts[0][0], -pts[0][1]); for (var q = 1; q < pts.length; q++) sh.lineTo(pts[q][0], -pts[q][1]);
       var g = new R.ShapeGeometry(sh); g.rotateX(-Math.PI / 2);
-      var m = new R.Mesh(g, mat); m.position.y = y; m.renderOrder = 6; m.userData.trib = true; bld.add(m);
+      // v2 (review M3): the 45° split as thin dark drawing lines only, no painted fill on the member
+      if (!V2X.calm) { var m = new R.Mesh(g, mat); m.position.y = y; m.renderOrder = 6; m.userData.trib = true; bld.add(m); } else g.dispose();
       var ln = pts.concat([pts[0]]).map(function (p) { return V(p[0], y + 0.004, p[1]); });
-      U.into(bld, function () { E.cn(ln, 0xffffff, 1); });
+      U.into(bld, function () { E.cn(ln, V2X.calm ? 0x2b2f36 : 0xffffff, 1); });
     }
     for (var i = 0; i < 3; i++) for (var j = 0; j < 2; j++) {
       var x0 = gx(i), x1 = x0 + a, z0 = gz(j), z1 = z0 + b, xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
@@ -373,6 +389,7 @@
   var pMesh = new R.InstancedMesh(pGeo, pMat, PN); pMesh.renderOrder = 996; pMesh.frustumCulled = false; pMesh.count = 0; pul.add(pMesh);
   var paths = [], ptime = 0, plast = 0, pspeed = 1;
   function ucol(u) { return new R.Color(E.cc(100 * u)); }
+  var PULSE_N = new R.Color(0xFFB020); // v2 (review M4): while the Test loads the building, before its verdict, the pulses are neutral amber (green would read as a pass)
   function buildPaths(res) {
     paths = [];
     var fc = res.focus, i = fc.i, j = fc.j, xc = gx(i), zc = gz(j), D = st.D / 1000, B = st.B, fTop = -FD + st.h / 1000;
@@ -406,9 +423,9 @@
     if (tag === 'foot') return res.focus.fU;
     return res.focus.sU;
   }
-  function pulseFrame(now) {
+  function pulseFrame(now) { // V2-03 (calm): pulses only while the Test loads the building or in the pass beat (ui.beat)
     requestAnimationFrame(pulseFrame);
-    var res = ui.res; if (!res || !ui.pulse || st.eye || document.hidden) { if (pMesh.count) { pMesh.count = 0; U.dirty = true; } return; }
+    var res = ui.res; if (!res || !ui.pulse || st.eye || document.hidden || (V2X.calm && !ui.busy && !ui.beat)) { if (pMesh.count) { pMesh.count = 0; U.dirty = true; } return; }
     var dt = plast ? Math.min(0.05, (now - plast) / 1000) : 0; plast = now; ptime += dt * pspeed;
     var idx = 0, per = paths.length ? Math.max(1, Math.min(4, Math.floor(PN / paths.length))) : 0;
     var settle = ui.def && ui.def.type === 'settle' ? ui.def : null;
@@ -423,7 +440,7 @@
         var tag = A[3] === 'end' ? 'soil' : A[3];
         var sz = tag === 'soil' ? 0.9 + 0.6 * (1 - f) : tag === 'col' || tag === 'foot' ? 1.15 : 0.85;
         tmpS.set(sz, sz, sz); tmpM.makeScale(sz, sz, sz); tmpM.setPosition(x, y, z);
-        pMesh.setMatrixAt(idx, tmpM); pMesh.setColorAt(idx, ucol(memberU(tag, res)));
+        pMesh.setMatrixAt(idx, tmpM); pMesh.setColorAt(idx, V2X.calm && !ui.beat ? PULSE_N : ucol(memberU(tag, res)));
         idx++;
       }
     }
@@ -448,6 +465,7 @@
   }
   function labels(res) {
     U.unlabel(/^l6/);
+    if (V2X.calm) return; // V2-03: no level, footing, soil, area or governing pills (values live in the panel's check line)
     var fc = res.focus, xc = gx(fc.i), zc = gz(fc.j), c = st.c / 1000, D = st.D / 1000;
     fc.per.forEach(function (p) {
       var y = lvY(p.k) - D - 0.25;
@@ -492,9 +510,10 @@
   function drawCues(res) {
     U.clear(cue);
     var fc = res.focus, xc = gx(fc.i), zc = gz(fc.j), D = st.D / 1000, fTop = -FD + st.h / 1000, B = st.B, c = st.c / 1000;
-    var K = CUES.col, pl = function (u) { return u > 1 ? 0.25 : 0; };
-    var mk = function (id, u) { return res.gov.id === id ? u > 0.8 : !st.eye && !ui.close && u > 1; };
-    if (!st.eye && !ui.close) { // the path itself (in See inside or a failure close-up it would cover the member)
+    // v2 (review, red box during Watch again): with v2fail.js loaded it alone marks what fails; these old red cues never draw
+    var K = CUES.col, pl = function (u) { return !V2X.calm && u > 1 ? 0.25 : 0; }; // v2: nothing breathes after a failure (fix/V2-PATTERN.md section 9)
+    var mk = function (id, u) { return V2X.calm ? !V2X.fail && ui.failed && res.gov.id === id && u > 1 : res.gov.id === id ? u > 0.8 : !st.eye && !ui.close && u > 1; };
+    if (!st.eye && !ui.close && (!V2X.calm || ui.beat)) { // V2-03: the path strokes only in the pass beat // the path itself (in See inside or a failure close-up it would cover the member)
       fc.per.forEach(function (p) {
         var y1 = lvY(p.k) - D / 2, y0 = p.k === 1 ? fTop : lvY(p.k - 1) - D / 2, u = p.Pu / res.cap.Ncap_kN;
         CUES.line(cue, [V(xc, y1, zc), V(xc, y0, zc)], K(u), { w: 6, pulse: pl(u) });
@@ -548,7 +567,7 @@
       for (var q3 = 0; q3 <= 16; q3++) { var u3 = q3 / 16 - 0.5; ss.push(V(sx + u3 * st.a * 0.85, lvY(1) - st.t / 1000 - 0.12 - 0.25 * Math.cos(Math.PI * u3), sz)); }
       CUES.line(cue, ss, K(res.slab.u), { w: 5, pulse: pl(res.slab.u) });
     }
-    if (!res.pass && res.gov.u > 1) CUES.glow(cue, govSpot(res), CUES.RED, { px: 150 });
+    if (!res.pass && res.gov.u > 1 && (!V2X.calm || (ui.failed && !V2X.fail))) CUES.glow(cue, govSpot(res), CUES.RED, { px: 150, pulse: V2X.calm ? 0 : null });
   }
   // labels never cover the weakest link and its failing zone, nor the member seen inside (owner feedback 3)
   function govBoxes(res, id) {
@@ -560,7 +579,7 @@
     var mesh = g === 'beam' ? beamMesh(res.wb) : slabMesh(); if (!mesh) return [];
     var bx = new R.Box3().setFromObject(mesh); bx.min.y -= 0.4; return [bx]; // with the sag curve under it
   }
-  CUES.avoid(['#dl', '#lp']);
+  CUES.avoid(['#dl', '#lp', '.v2k-panel', '#v3card', '#v3rail', '#v3nav']); // v3: the instruction card, the rail, Back and Next
   CUES.busy(function () { return ui.busy; }); // undo / redo refused during a Test before the engine pops its stack
   CUES.members(function () {
     var r = ui.res; if (!r) return [];
@@ -601,17 +620,19 @@
       return [s.formula, s.label + chip(s.chip), fv(s), cls && cls[s.id] || ''];
     });
   }
-  function okc(b) { return b ? 'ok' : 'bad'; }
+  function okc(b) { return !testedNow() ? '' : b ? 'ok' : 'bad'; }
+  // S4R R5: pass or fail shows only for the design that was tested (the formulas card and its diagram are neutral before)
+  function testedNow() { return !V2X.calm || (!!ui.testKey && ui.testKey === designKey()); }
   function diagram(res) {
     // elevation of the middle frame (row B): columns with their design load, footings with q under them
     var n = st.n, W = 300, x0 = 26, sx = (W - 2 * x0) / 3, yT = 14, yG = 100, sy = (yG - yT) / n, out = '';
     for (var k = 1; k <= n; k++) out += '<line x1="' + x0 + '" x2="' + (W - x0) + '" y1="' + (yG - k * sy) + '" y2="' + (yG - k * sy) + '" stroke="#0F2E5A" stroke-width="3"/>';
     for (var i = 0; i <= 3; i++) {
-      var cl = res.cols[4 + i], x = x0 + i * sx, bw = 10 + 26 * st.B / 2.6, col = cl.sOk && cl.fOk ? '#8a96a3' : '#DC2626';
-      out += '<line x1="' + x + '" x2="' + x + '" y1="' + (yG - n * sy) + '" y2="' + yG + '" stroke="' + E.cc(100 * cl.u) + '" stroke-width="4"/>' +
+      var cl = res.cols[4 + i], x = x0 + i * sx, bw = 10 + 26 * st.B / 2.6, col = cl.sOk && cl.fOk || !testedNow() ? '#8a96a3' : '#DC2626';
+      out += '<line x1="' + x + '" x2="' + x + '" y1="' + (yG - n * sy) + '" y2="' + yG + '" stroke="' + (testedNow() ? E.cc(100 * cl.u) : '#8a96a3') + '" stroke-width="4"/>' +
         '<rect x="' + (x - bw / 2) + '" y="' + (yG + 2) + '" width="' + bw + '" height="7" fill="' + col + '"/>' +
         '<text x="' + x + '" y="' + (yT - 4) + '" text-anchor="middle" font-size="10" fill="#5d6b7c">' + cl.name + '</text>' +
-        '<text x="' + x + '" y="' + (yG + 22) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (cl.sOk ? '#0F2E5A' : '#DC2626') + '">' + Math.round(cl.q) + '</text>' +
+        '<text x="' + x + '" y="' + (yG + 22) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (!testedNow() || cl.sOk ? '#0F2E5A' : '#DC2626') + '">' + Math.round(cl.q) + '</text>' +
         '<text x="' + (x + 4) + '" y="' + (yG - 4) + '" font-size="9.5" fill="#0F2E5A">' + Math.round(cl.Pu) + '</text>';
     }
     return '<svg viewBox="0 0 300 128" width="300" height="128" role="img" aria-label="Middle frame: column loads and soil pressure">' +
@@ -644,13 +665,17 @@
     var rF = rows(f.steps).concat(failedChecks(f, ['zmax']).map(function (c) { return [c.label, c.ref + chip(c.chip), 'NOT OK', 'bad']; }));
     if (fc.vc !== null && !f.steps.some(function (x) { return x.id === 'vc'; })) rF.push(['v<sub>c</sub>', 'concrete shear capacity', fm(fc.vc, 3) + ' N/mm²', okc(fc.fP <= 1)]);
     rF.push(['q ≤ q<sub>a</sub>', so.name + ': ' + so.range + chip(so.manual ? 'manual' : 'typical value, to confirm'), res.qa + ' kN/m²', okc(fc.sOk)]);
-    U.fx({ sub: 'fcu ' + FCU + ', fy ' + FY + ' N/mm² · storey ' + HS.toFixed(2) + ' m · live values', dg: diagram(res), groups: [
+    var T = testedNow(), G = [
       { h: 'Loads on the slab', rows: rL },
       { h: 'Slab to beams: tributary areas', rows: rT },
       { h: 'Slab panel, ' + fm(res.lx, 2) + ' × ' + fm(res.ly, 2) + ' m', p: 100 * sl.u, rows: rS },
       { h: 'Beams to columns: ' + beamName(wb), p: 100 * wb.u, rows: rB },
       { h: 'Column ' + fc.name + ' (' + fc.kind + '), load adds up per level', p: 100 * fc.u, rows: rC },
-      { h: 'Footing ' + fc.name + ' to the soil', p: 100 * Math.max(fc.fU, fc.sU), rows: rF }] });
+      { h: 'Footing ' + fc.name + ' to the soil', p: 100 * Math.max(fc.fU, fc.sU), rows: rF }];
+    if (!T) G.forEach(function (g) { // before Test: the live values only, no verdict, no percentage colour
+      delete g.p; g.rows = g.rows.map(function (r) { return [r[0], r[1], /^(NOT )?OK$/.test(r[2]) ? 'at Test' : r[2], r[3] === 'hl' ? 'hl' : '']; });
+    });
+    U.fx({ sub: 'fcu ' + FCU + ', fy ' + FY + ' N/mm² · storey ' + HS.toFixed(2) + ' m · live values' + (T ? '' : ' · pass or fail shows after Test'), dg: diagram(res), groups: G });
   }
 
   // ---- See inside: translucent concrete, the member's real bars and links, utilisation gradient
@@ -671,12 +696,13 @@
   }
   function shotAll() {
     var x0 = gx(0) - st.B / 2, x1 = gx(3) + st.B / 2, z0 = gz(0) - st.B / 2, z1 = gz(2) + st.B / 2;
-    return { box: new R.Box3(V(x0, -FD - 1.0, z0), V(x1, lvY(st.n) + 1.2, z1)), dir: [-0.55, 0.42, -0.72], fov: 30, focus: [bld, pul, arr, fx3, ins] };
+    // v3: a little closer and lower (image 13): the floors, their people and furniture read; the footings in the pit stay in view
+    return { box: new R.Box3(V(x0, -FD - 0.3, z0), V(x1, lvY(st.n) + 0.4, z1)), dir: [-0.58, 0.33, -0.74], fov: 30, focus: [bld, pul, arr, fx3, ins] };
   }
   // utilisation colour only where the member works hard (owner feedback 2): clear below 80 %, amber to red above,
   // red at and over 100 %; never a whole-member green tint
   function heat(u) {
-    if (!(u > 0.8)) return null;
+    if (!(u > (V2X.calm ? 1 : 0.8))) return null; // V2-03: heat only where a member fails
     var k = Math.min(1, (u - 0.8) / 0.2);
     return { c: new R.Color(CUES.AMB).lerp(new R.Color(CUES.RED), k), a: 0.28 + 0.3 * k };
   }
@@ -698,6 +724,12 @@
   }
   // a bar or link: dark steel with a white screen-space outline behind it (cues.js), bold at every zoom
   function tube(a, b, r, mat) {
+    var W3 = window.V3W;
+    if (W3 && mat === M.steel) { // v3 (image 09): a real ribbed rusty bar (V3W steel), no outline; a failing bar keeps
+      // M.steel (v2look.js), whose failing zone glows
+      var sm = W3.mat.steel(); sm.transparent = true; sm.metalness = 0.05; sm.emissive.setHex(0x2a1c12); // lit inside the shaded frame; sorted with See inside's glassy concrete and drawn after it (renderOrder), never fogged by it
+      var rb = W3.rebar(a, b, r * 2000, { material: hiCol ? mat : sm }); rb.renderOrder = 11; ins.add(rb); return;
+    }
     var n0 = ins.children.length;
     U.into(ins, function () { E.Zn(a, b, r, mat, 6); });
     for (var q = n0; q < ins.children.length; q++) {
@@ -712,6 +744,15 @@
   function visLink(d) { return Math.min(2.5 * d, 20) / 2000; }
   var hiCol = null; // set while drawing bars that fail: their outline turns amber / red
   function poly(pts, r, mat) { for (var q = 1; q < pts.length; q++) tube(pts[q - 1], pts[q], r, mat); }
+  // v3 (images 08, 09): closed stirrups with 135 degree hooks and tie wire at the bar crossings (V3W). link(w, d, r, rot):
+  // one stirrup shape (w along x, d along z before rot) to clone at every spacing; null without the world library
+  function v3link(w, d, r, rot) {
+    var W3 = window.V3W; if (!W3) return null;
+    var L0 = W3.link(w, d, r * 2000, { material: M.link }); L0.renderOrder = 11;
+    if (rot === 'z') L0.rotation.z = Math.PI / 2; else if (rot === 'x') L0.rotation.x = Math.PI / 2;
+    return function (x, y, z, k) { var m = L0.clone(); m.position.set(x, y, z); if (!rot) m.rotation.y = (k % 4) * Math.PI / 2; ins.add(m); return m; };
+  }
+  function v3ties(pts, r) { var W3 = window.V3W; if (!W3 || !pts.length) return; var wm = W3.mat.wire(); wm.transparent = true; wm.color.setHex(0xd9d9d4); wm.metalness = 0.25; wm.roughness = 0.45; /* bright annealed wire (image 09) */ var t = W3.ties(pts, r); t.renderOrder = 12; ins.add(t); }
   function insideDone(box) { CUES.edges(ins, box, true); ui.insBox = box; }
   function drawInside(res) {
     U.clear(ins); U.unlabel('l6i'); ins.position.set(0, 0, 0); ui.insBox = null;
@@ -736,20 +777,22 @@
         }), visDia(BAR.col), M.steel);
         hiCol = null;
       });
-      var lk = (cs / 2 - (COV.col + BAR.link / 2) / 1000);
+      var lk = (cs / 2 - (COV.col + BAR.link / 2) / 1000), lkC = v3link(2 * lk, 2 * lk, visLink(BAR.link)), tieP = [], bo = cs / 2 - cvc, nk = 0;
       for (var y = y0l; y < top - 0.05; y += LS) {
         if (cf && cf.mode === 'crush' && y > zA + 0.01 && y < zB - 0.01) continue;
         var P = [[-lk, -lk], [lk, -lk], [lk, lk], [-lk, lk]], dx = bowX(y);
+        if (lkC) { lkC(x + dx, y, z, nk++); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (o2) { tieP.push(V(x + dx + o2[0] * bo, y, z + o2[1] * bo)); }); continue; }
         for (var q = 0; q < 4; q++) tube(V(x + P[q][0] + dx, y, z + P[q][1]), V(x + P[(q + 1) % 4][0] + dx, y, z + P[(q + 1) % 4][1]), visLink(BAR.link), M.link);
       }
+      v3ties(tieP, visDia(BAR.col));
       // utilisation along the height: N grows down the column, storey by storey (tinted only where it works hard)
       // tint only a band where it works hard (never the whole member): the link gap at mid storey
       c.per.forEach(function (p) {
         var y0 = p.k === 1 ? fTop : lvY(p.k - 1), y1 = lvY(p.k) - st.D / 1000, ym2 = p.k === 1 ? zA + LS / 2 : (y0 + y1) / 2;
         heatBox(cs + 0.03, 0.5, cs + 0.03, p.Pu / res.cap.Ncap_kN, x, ym2, z);
       });
-      if (cf) CUES.glow(ins, V(x, cf.mode === 'crush' ? zA + LS / 2 : yM, z), CUES.RED, { px: 110, pulse: 0.12 });
-      U.label('l6i', [x + cs / 2 + 0.05, lvY(1) * 0.55, z - cs / 2], COL_BARS + 'Y' + BAR.col + ' · links R' + BAR.link + ' at 150 · cover ' + COV.col + ' mm', 'b', 7);
+      if (cf) CUES.glow(ins, V(x, cf.mode === 'crush' ? zA + LS / 2 : yM, z), CUES.RED, { px: 110, pulse: V2X.calm ? 0 : 0.12 });
+      if (!V2X.calm) U.label('l6i', [x + cs / 2 + 0.05, lvY(1) * 0.55, z - cs / 2], COL_BARS + 'Y' + BAR.col + ' · stirrups R' + BAR.link + ' at 150 · cover ' + COV.col + ' mm', 'b', 7);
       insideDone(new R.Box3(V(x - cs / 2, fTop, z - cs / 2), V(x + cs / 2, top, z + cs / 2)));
       return;
     }
@@ -762,6 +805,9 @@
         tube(V(x - B / 2 + cv, -FD + cv + phi / 2, z + o), V(x + B / 2 - cv, -FD + cv + phi / 2, z + o), visDia(BAR.foot), M.steel);
         tube(V(x + o, -FD + cv + 1.5 * phi, z - B / 2 + cv), V(x + o, -FD + cv + 1.5 * phi, z + B / 2 - cv), visDia(BAR.foot), M.steel);
       }
+      var ftP = []; // tie wire at every other crossing (a checkerboard, as fixers tie a mat), between the two layers
+      for (var i6 = 0; i6 < nb; i6++) for (var j6 = (i6 % 2); j6 < nb; j6 += 2) ftP.push(V(x - eff / 2 + i6 * eff / (nb - 1), -FD + cv + phi, z - eff / 2 + j6 * eff / (nb - 1)));
+      v3ties(ftP, visDia(BAR.foot));
       hiCol = null;
       var cc2 = st.c / 2000, uf = c.fK;
       gradPlane(B - 0.02, B - 0.02, function (u, v) { var m = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5)) * B; return m <= cc2 ? uf : uf * Math.pow(Math.max(0, (B / 2 - m) / (B / 2 - cc2)), 2); }, -FD + cv + 2.4 * phi, x, z, true);
@@ -774,7 +820,7 @@
       // the soil under it: pressure spreads and fades with depth (red where q is over the safe bearing)
       if (c.sU > 0.8) gradPlane(1.8 * B, 1.3 * B, function (u, v) { var nx = (u - 0.5) * 3.6, ny = (1 - v) * 2.6; return c.sU / (1 + 0.35 * (nx * nx + ny * ny)); }, -FD - 0.65 * B, x, z, false, { over: true });
       U.unlabel('l6f'); // the inside pill takes the footing pill's place (N stays in the strip)
-      U.label('l6i', [x + B / 2, -FD + 0.05, z - B / 2], 'Y' + BAR.foot + ' at ' + (c.tbl ? c.tbl.spacing_mm : '?') + ' each way · cover ' + COV.foot + ' mm · punching ' + pc(up) + ' %', 'b', 7);
+      if (!V2X.calm) U.label('l6i', [x + B / 2, -FD + 0.05, z - B / 2], 'Y' + BAR.foot + ' at ' + (c.tbl ? c.tbl.spacing_mm : '?') + ' each way · cover ' + COV.foot + ' mm · punching ' + pc(up) + ' %', 'b', 7);
       insideDone(new R.Box3(V(x - B / 2, -FD, z - B / 2), V(x + B / 2, -FD + h, z + B / 2)));
       return;
     }
@@ -787,9 +833,13 @@
       for (var u1 = -b / 2 + 0.05; u1 <= b / 2 - 0.05 + 1e-6; u1 += shortX ? s2 : s1) tube(V(sx - a / 2 + 0.05, shortX ? ys + 0.01 : ys, sz + u1), V(sx + a / 2 - 0.05, shortX ? ys + 0.01 : ys, sz + u1), visDia(BAR.slab), M.steel);
       for (var u2 = -a / 2 + 0.05; u2 <= a / 2 - 0.05 + 1e-6; u2 += shortX ? s1 : s2) tube(V(sx + u2, shortX ? ys : ys + 0.01, sz - b / 2 + 0.05), V(sx + u2, shortX ? ys : ys + 0.01, sz + b / 2 - 0.05), visDia(BAR.slab), M.steel);
       hiCol = null;
+      var slP = []; // tie wire where the calm strip's bars cross (v2look.js keeps a 1 m strip each way)
+      for (var t1 = -b / 2 + 0.05; t1 <= b / 2 - 0.05 + 1e-6; t1 += shortX ? s2 : s1) for (var t2 = -a / 2 + 0.05; t2 <= a / 2 - 0.05 + 1e-6; t2 += shortX ? s1 : s2)
+        if (Math.abs(t1) <= 0.5 && Math.abs(t2) <= 0.5) slP.push(V(sx + t2, ys + 0.005, sz + t1));
+      v3ties(slP, visDia(BAR.slab));
       var us = res.slab.u;
       gradPlane(a - 0.1, b - 0.1, function (u, v) { return us * Math.sin(Math.PI * u) * Math.sin(Math.PI * v); }, ys - 0.012, sx, sz, true);
-      U.label('l6i', [sx - a / 2, lvY(1) - 0.35, sz - b / 2], 'Y' + BAR.slab + ' at ' + (tb ? tb.spacing_mm : '?') + ' short way, at ' + (tb2 ? tb2.spacing_mm : '?') + ' long way · cover ' + COV.slab + ' mm', 'b', 7);
+      if (!V2X.calm) U.label('l6i', [sx - a / 2, lvY(1) - 0.35, sz - b / 2], 'Y' + BAR.slab + ' at ' + (tb ? tb.spacing_mm : '?') + ' short way, at ' + (tb2 ? tb2.spacing_mm : '?') + ' long way · cover ' + COV.slab + ' mm', 'b', 7);
       var gs = sm.geometry.parameters;
       insideDone(new R.Box3(V(sx - gs.width / 2, lvY(1) - st.t / 1000, sz - gs.depth / 2), V(sx + gs.width / 2, lvY(1), sz + gs.depth / 2)));
       return;
@@ -804,16 +854,19 @@
     hiCol = null;
     [-1, 1].forEach(function (sd) { tube(at(-Lb / 2 - 0.1, sd * (bw / 2 - cvb), yt), at(Lb / 2 + 0.1, sd * (bw / 2 - cvb), yt), visDia(12), M.steel); });
     var lw = bw / 2 - (COV.beam + BAR.link / 2) / 1000, lh = Db / 2 - (COV.beam + BAR.link / 2) / 1000;
+    var lkB = alongX ? v3link(2 * lh, 2 * lw, visLink(BAR.link), 'z') : v3link(2 * lw, 2 * lh, visLink(BAR.link), 'x'), btP = [], bo2 = bw / 2 - cvb;
     for (var u3 = -Lb / 2 + 0.05; u3 <= Lb / 2 - 0.04; u3 += linkS(st.D - COV.beam - BAR.link - BAR.beam / 2) / 1000) {
       var P2 = [[-lw, -lh], [lw, -lh], [lw, lh], [-lw, lh]];
+      if (lkB) { lkB(at(u3, 0, 0).x, p.y, at(u3, 0, 0).z, 0); [-1, 1].forEach(function (sd) { btP.push(at(u3, sd * bo2, yb)); btP.push(at(u3, sd * bo2, yt)); }); continue; }
       hiCol = bmR.uV > 1 && Math.abs(u3) > Lb / 4 ? CUES.RED : null; // shear: the links near the supports
       for (var q4 = 0; q4 < 4; q4++) tube(at(u3, P2[q4][0], p.y + P2[q4][1]), at(u3, P2[(q4 + 1) % 4][0], p.y + P2[(q4 + 1) % 4][1]), visLink(BAR.link), M.link);
     }
+    v3ties(btP, visDia(BAR.beam));
     hiCol = null;
     var uK = bmR.uK, uV = bmR.uV, uD = bmR.uD;
     var gpl = gradPlane(Lb, Db, function (u, v) { var mom = 4 * u * (1 - u), sh = Math.abs(1 - 2 * u); return Math.max(Math.max(uK, uD) * mom * (v < 0.5 ? 1 : 0.6 + 0.4 * (1 - mom)), uV * sh * (0.6 + 0.4 * (1 - Math.abs(v - 0.5) * 2))); }, p.y, alongX ? p.x : p.x - bw / 2 - 0.012, alongX ? p.z - bw / 2 - 0.012 : p.z, false);
     if (!alongX) gpl.rotation.y = Math.PI / 2;
-    U.label('l6i', [p.x, p.y - Db / 2 - 0.3, p.z - (alongX ? bw : 0)], (bmR.r.bars ? bmR.r.bars.label : '') + ' bottom · links R' + BAR.link + ' at ' + linkS(st.D - COV.beam - BAR.link - BAR.beam / 2) + ' · cover ' + COV.beam + ' mm', 'b', 7);
+    if (!V2X.calm) U.label('l6i', [p.x, p.y - Db / 2 - 0.3, p.z - (alongX ? bw : 0)], (bmR.r.bars ? bmR.r.bars.label : '') + ' bottom · stirrups R' + BAR.link + ' at ' + linkS(st.D - COV.beam - BAR.link - BAR.beam / 2) + ' · cover ' + COV.beam + ' mm', 'b', 7);
     insideDone(new R.Box3(V(p.x - gp.width / 2, p.y - Db / 2, p.z - gp.depth / 2), V(p.x + gp.width / 2, p.y + Db / 2, p.z + gp.depth / 2)));
   }
   function lookBeam(res, L) { return L === 'beamI' ? (res.beams['zi_floor'].u >= res.beams['xi_floor'].u ? res.beams['zi_floor'] : res.beams['xi_floor']) : res.beams['xe_floor']; }
@@ -839,10 +892,11 @@
   function draw() {
     ui.raf = 0;
     var res = compute();
-    ui.res = res; ui.def = null; ui.colFail = null; ui.close = false; ui.pulse = true;
-    build(res); buildPaths(res); drawArrows(res); labels(res); drawInside(res); drawCues(res); drawGhost();
+    ui.res = res; ui.def = null; ui.colFail = null; ui.close = false; ui.pulse = true; ui.failed = false;
+    build(res); buildPaths(res); if (V2X.calm) U.clear(arr); else drawArrows(res); labels(res); drawInside(res); drawCues(res); drawGhost();
     U.clear(fx3);
-    gauge(res); formulas(res);
+    if (V2X.calm) U.gauge(null); else gauge(res);
+    formulas(res);
     strip.innerHTML = stripHtml(res);
     // panel text
     var t = TASKS[st.task], so = soilOf();
@@ -858,6 +912,7 @@
     U.banner(null); U.why && U.why(null);
     U.dirty = true;
     U.emit('design', { pass: res.pass, task: st.task });
+    v2('draw', res);
   }
 
   // ---- Test: 2 to 4 s of loading down the path, then the consequence at the weakest link
@@ -866,13 +921,82 @@
   // cracks are physical, not cues: near-black, but drawn as screen-space strokes with a thin light edge so they read
   // on shaded concrete too (a 3D tube under the slab was lost in shadow)
   function crackLine(pts, r) { CUES.line(fx3, pts, 0x14100e, { w: (r || 0.01) >= 0.02 ? 5 : 4, halo: 1.5 }); }
+  // v2 failure context: X.fail(cause, res, ctx). cause is one of soil, punch, fbend, shear1, crush, slender, bbend, bsag,
+  // bshear, slab. ctx always has: shotAll, lookShot, drawInside, drawCues, applyDef, crackLine, setDef(d) (sets ui.def and
+  // applies it), setEye(look) (See inside on that member: 'footI', 'colI', 'beamI', 'slab'), and the fields per cause:
+  //   soil:  fc (the column record of the settling footing, res.ws), settle (drawn settlement, m), x, z (footing centre),
+  //          zEdge (front face z), xMark (x of today's red marker), foot (footing mesh)
+  //   punch, fbend, shear1: ff (res.wf), x, z, h (footing depth, m), halfC (half the column side, m), foot, col (ground
+  //          storey column mesh above it)
+  //   crush, slender: cl (res.wc), col (ground storey column mesh), x, z, halfC, fTop (top of footing y), yMid (mid height)
+  //   bbend, bsag, bshear: wb (res.wb), beam (mesh), alongX, span (m), D (m), face(u, y) (a point on the front face)
+  //   slab: slab (mesh, slabMesh()), mode ('crush' or 'sag'), y (level 1), t (m)
+  // The banner, the voice line and the Storyline events stay in test().
+  function failCtx(cause, res, o) {
+    return Object.assign({ cause: cause, shotAll: shotAll, lookShot: lookShot, drawInside: function () { drawInside(res); }, drawCues: function () { drawCues(res); },
+      applyDef: applyDef, crackLine: crackLine,
+      setDef: function (d) { ui.def = d; applyDef(); },
+      setEye: function (look) { st.eye = true; st.look = look || 'gov'; U.toolOn('eye', true); drawInside(res); drawCues(res); } }, o);
+  }
+  function footMesh(c) { return findMesh(function (u) { return u.part === 'foot' && u.col[0] === c.i && u.col[1] === c.j; }); }
+  function colMesh(c) { return findMesh(function (u) { return u.part === 'col' && u.k === 1 && u.col[0] === c.i && u.col[1] === c.j; }); }
+  function footCause(ff) {
+    if (ff.fP > 1 && ff.fP >= ff.fK) return 'punch';
+    if (ff.fK > 1) return 'fbend';
+    var fl = failedChecks(ff.f, ['zmax', 'bearing']).map(function (c) { return c.id; });
+    return fl.indexOf('shear1') >= 0 ? 'shear1' : ff.fMode === 'punch' ? 'punch' : 'fbend';
+  }
+  // S4R R2 (fix/V2-PATTERN.md): the caption is the spoken line (say, LINES); the why card holds the cause chain step by
+  // step and the rule, and repeats no sentence of the narration; the red banner names the failure only (numbers in the card)
+  function chainOf(cause, res) {
+    var ws = res.ws, wf = res.wf, wc = res.wc, wb = res.wb, sl = res.slab, kN = function (v) { return fm(v, 0) + ' kN'; };
+    if (cause === 'soil') return ['Every storey adds its load: footing ' + ws.name + ' carries ' + kN(ws.f.N_kN) + '.',
+      'It spreads that load over ' + fm(st.B, 2) + ' by ' + fm(st.B, 2) + ' m: ' + fm(ws.q, 0) + ' kN/m² on the soil.',
+      'The soil is safe for ' + res.qa + ' kN/m² only, so it squeezes down more under ' + ws.name + '.',
+      'Footing ' + ws.name + ' sinks more than the footings round it; the beams over it tilt and crack.'];
+    if (cause === 'punch' || cause === 'shear1' || cause === 'fbend') return ['The column brings ' + kN(wf.f.N_kN) + ' onto footing ' + wf.name + '.',
+      cause === 'fbend' ? 'The soil pushes up on the pad, which bends upward on each side of the column.' : 'Round the column the shear runs through a footing only ' + st.h + ' mm deep.',
+      cause === 'fbend' ? 'At ' + st.h + ' mm deep the pad is too thin for that bending.' : 'The shear stress there is more than the concrete can take.',
+      cause === 'fbend' ? 'Cracks open under the column face and the pad edges lift.' : cause === 'punch' ? 'A cone breaks out under the column and the column punches down.' : 'A sloping crack runs across the pad near the column.'];
+    if (cause === 'slender') return ['The column is ' + fm(HS, 2) + ' m high and only ' + st.c + ' mm wide.',
+      'Its effective height is ' + fm(res.slen.LeOverD, 1) + ' times its width, more than 12.',
+      'Under load it bows sideways before the concrete is fully used.'];
+    if (cause === 'crush') return ['Every floor adds its load: ' + kN(wc.Pu) + ' reaches the ground storey of ' + wc.name + '.',
+      'A ' + st.c + ' by ' + st.c + ' mm section with 4Y' + BAR.col + ' bars carries ' + kN(res.cap.Ncap_kN) + '.',
+      'The concrete splits along the bars and the cover bursts off.',
+      'Between two stirrups the bars buckle out and the core crushes.'];
+    if (cause === 'bshear') return ['The slab and the floors put ' + fm(wb.r.w_kNm, 1) + ' kN/m on a beam spanning ' + fm(wb.span, 2) + ' m.',
+      'Near the supports the shear in a ' + st.D + ' mm deep beam is more than the concrete and stirrups can take.',
+      'Sloping cracks open from the supports toward mid span.'];
+    if (cause === 'bbend') return ['The slab and the floors put ' + fm(wb.r.w_kNm, 1) + ' kN/m on a beam spanning ' + fm(wb.span, 2) + ' m.',
+      'At mid span the bending is more than a ' + st.D + ' mm deep beam can resist.',
+      'The top concrete crushes and the beam drops at mid span.'];
+    if (cause === 'bsag') return ['The slab and the floors put ' + fm(wb.r.w_kNm, 1) + ' kN/m on a beam spanning ' + fm(wb.span, 2) + ' m.',
+      'For that span a ' + st.D + ' mm deep beam bends too much.',
+      'It sags at mid span and hairline cracks open underneath.'];
+    return ['Each floor panel carries ' + fm(sl.n, 2) + ' kN/m² over a ' + fm(res.lx, 2) + ' m span.',
+      sl.uD >= sl.uK ? 'For that span a ' + st.t + ' mm slab bends too much.' : 'At mid panel the bending is more than a ' + st.t + ' mm slab can resist.',
+      'It sags and cracks open underneath, starting from the corners.'];
+  }
+  // the deflection rule with its numbers (review M5): span / d of this member against the allowed ratio
+  function defEq(r) {
+    var d = r && r.deflection; if (!d) return 'span / d ≤ the allowed ratio';
+    return 'span / d = ' + fm(d.actual, 1) + ', allowed ' + fm(d.allowable, 1) + ' = basic ' + fm(d.basicRatio, 0) + ' × factor ' + fm(d.modificationFactor, 3); // review r7 N1: 3 decimals so the product reads true (20 × 0.825 = 16.5)
+  }
+  function failCard(title, chain, eq) {
+    U.banner({ t: title, b: '' });
+    var line = chain.map(function (x, i) { return '<span class="cs"><b>' + (i + 1) + '</b>' + x + '</span>'; }).join('');
+    if (U.why) U.why({ k: 'WHY IT HAPPENED', t: title, eq: eq, line: line });
+  }
   async function test() {
     if (ui.busy) return;
     if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; draw(); }
     var res = ui.res, g = res.gov, snap = designKey();
     setBusy(true);
+    var cause = null;
     try {
-      U.banner(null); U.clear(fx3);
+      v2('test0', res);
+      U.banner(null); U.why && U.why(null); U.clear(fx3);
       await U.shot(shotAll(), 600);
       U.sfx('thud', 0.5); pspeed = 3.2;
       await U.anim(1100, function (t) { drawArrows(res, 1 + 1.4 * t); });
@@ -880,6 +1004,7 @@
       var key = null;
       if (res.pass) {
         U.sfx('ok');
+        if (V2X.pass) await V2X.pass(res); // v2fail.js: the pass beat (load path read, v2-failure-modes.md 5.4)
         if (loadsOk()) {
           U.banner({ ok: true, hold: true, t: 'Holds', b: res.lvls.map(function (l) { return l.name.toLowerCase() + ' ' + pc(l.u) + ' %'; }).join(' · ') });
           key = ['s6d02', 's6d04', 's6d06'][st.task];
@@ -889,6 +1014,9 @@
         }
       } else if (g.id === 'soil') {
         var fc = res.ws, over = Math.min(1, g.u - 1), s1 = 0.25 + 0.25 * over, xs = gx(fc.i), zs = gz(fc.j) - st.B / 2, xb = xs - st.B / 2 - 0.3;
+        cause = 'soil'; ui.failed = true;
+        if (V2X.fail) await V2X.fail(cause, res, failCtx(cause, res, { fc: fc, settle: s1, x: xs, z: gz(fc.j), zEdge: zs, xMark: xb, foot: footMesh(fc) }));
+        else {
         // look inside the footing that settles: its bars, the pressure bulb in the soil, the drop it makes
         st.eye = true; st.look = 'footI'; U.toolOn('eye', true); drawInside(res); drawCues(res);
         await U.shot(lookShot(), 500);
@@ -901,10 +1029,14 @@
         CUES.chevron(fx3, V(xb, -FD - s1, zs), V(0, -1, 0), 0.08, CUES.RED, { w: 5 });
         U.impact([xs, -FD - s1, gz(fc.j)], { sfx: 'fail', size: 1.1, color: 9136197 });
         U.label('l6x', [xb, -FD - s1 / 2, zs], 'Footing ' + fc.name + ' settles (drawn exaggerated)', 'bad', 8);
-        U.banner({ t: 'Soil overloaded under ' + fc.name, b: 'q ' + fm(fc.q, 0) + ' &gt; ' + res.qa + ' kN/m²: it settles more than its neighbours' });
+        }
+        failCard('Soil overloaded under ' + fc.name, chainOf('soil', res), 'q = N / B² ≤ q<sub>a</sub>');
         key = 's6d07';
       } else if (g.id === 'foot') {
         var ff = res.wf, xf = gx(ff.i), zf = gz(ff.j), hf = st.h / 1000, cc = st.c / 2000;
+        cause = footCause(ff); ui.failed = true;
+        if (V2X.fail) await V2X.fail(cause, res, failCtx(cause, res, { ff: ff, x: xf, z: zf, h: hf, halfC: cc, foot: footMesh(ff), col: colMesh(ff) }));
+        else {
         st.eye = true; st.look = 'footI'; U.toolOn('eye', true); drawInside(res); drawCues(res);
         await U.shot(lookShot(), 500);
         ui.close = true; ui.pulse = false; drawCues(res); // close-up on the failure: no path or pulses across it, glow sized for this camera
@@ -920,10 +1052,14 @@
         });
         U.impact([xf, -FD + hf, zf], { sfx: 'fail', size: 0.7 });
         U.label('l6x', [xf - st.B / 2, -FD + hf + 0.2, zf - st.B / 2], ff.fMode === 'punch' ? 'Punching cone round the column (cracks drawn wide)' : 'Bending crack at the column face (drawn wide)', 'bad', 8);
-        U.banner({ t: (ff.fMode === 'punch' ? 'Punching failure' : 'Bending failure') + ' in footing ' + ff.name, b: ff.fMode === 'punch' ? 'v ' + fm(ff.f.v1_MPa, 3) + ' &gt; v<sub>c</sub> ' + fm(ff.vc, 3) + ' N/mm² round the column' : 'the footing is too thin for its bending moment' });
+        }
+        failCard((cause === 'punch' ? 'Punching failure' : cause === 'shear1' ? 'Shear failure' : 'Bending failure') + ' in footing ' + ff.name, chainOf(cause, res), cause === 'fbend' ? 'K = M / (b d² f<sub>cu</sub>) ≤ K′ = 0.156' : 'v ≤ v<sub>c</sub>');
         key = 's6d08';
       } else if (g.id === 'col') {
         var cl = res.wc, cm = findMesh(function (u) { return u.part === 'col' && u.k === 1 && u.col[0] === cl.i && u.col[1] === cl.j; });
+        cause = cl.mode === 'buckle' ? 'slender' : 'crush'; ui.failed = true;
+        if (V2X.fail) await V2X.fail(cause, res, failCtx(cause, res, { cl: cl, col: cm, x: gx(cl.i), z: gz(cl.j), halfC: st.c / 2000, fTop: -FD + st.h / 1000, yMid: (lvY(1) - FD + st.h / 1000) / 2 }));
+        else {
         // look inside the ground storey: crush = cover spalls and the bars buckle outward between two links;
         // slender = the storey bows sideways with its bars (both drawn exaggerated)
         st.eye = true; st.look = 'colI'; U.toolOn('eye', true); drawInside(res); drawCues(res);
@@ -945,12 +1081,16 @@
           [-1, 1].forEach(function (sd) { var xx = xcl + sd * (cw + 0.05); CUES.line(fx3, [V(xx - sd * 0.04, zA - 0.04, zcl - cw), V(xx, zA - 0.04, zcl - cw), V(xx, zA + 0.19, zcl - cw), V(xx - sd * 0.04, zA + 0.19, zcl - cw)], CUES.RED, { w: 5 }); });
         }
         U.impact([xcl, zM, zcl], { sfx: 'fail', size: 0.7 });
-        U.label('l6x', [xcl - cw, zM, zcl - cw], bk ? 'Slender column bows at mid height (drawn exaggerated)' : 'Concrete crushes, bars buckle between links (drawn exaggerated)', 'bad', 8);
-        U.banner({ t: 'Column ' + cl.name + ' overloaded', b: cl.mode === 'buckle' ? 'L<sub>e</sub>/D ' + fm(res.slen.LeOverD, 1) + ' &gt; 12: slender' : 'N<sub>u</sub> ' + fm(cl.Pu, 0) + ' &gt; ' + fm(res.cap.Ncap_kN, 0) + ' kN in the ground storey' });
+        U.label('l6x', [xcl - cw, zM, zcl - cw], bk ? 'Slender column bows at mid height (drawn exaggerated)' : 'Concrete crushes, bars buckle between stirrups (drawn exaggerated)', 'bad', 8);
+        }
+        failCard('Column ' + cl.name + ' overloaded', chainOf(cl.mode === 'buckle' ? 'slender' : 'crush', res), cl.mode === 'buckle' ? 'l<sub>e</sub> / h ≤ 12' : 'N = 0.35 f<sub>cu</sub> A<sub>c</sub> + 0.7 f<sub>y</sub> A<sub>sc</sub>');
         key = 's6d09';
       } else if (g.id === 'beam') {
         var wb = res.wb, bmm = beamMesh(wb), p = bmm.position, gp = bmm.geometry.parameters, ax = wb.dir === 'x', Lb = ax ? gp.width : gp.depth, Db = st.D / 1000, fz = ax ? p.z - BW / 2000 - 0.006 : p.z, fxx = ax ? p.x : p.x - BW / 2000 - 0.006;
-        function P(u, y) { return ax ? V(p.x + u, y, fz) : V(fxx, y, p.z + u); }
+        var P = function (u, y) { return ax ? V(p.x + u, y, fz) : V(fxx, y, p.z + u); };
+        cause = wb.mode === 'shear' ? 'bshear' : wb.mode === 'crush' ? 'bbend' : 'bsag'; ui.failed = true;
+        if (V2X.fail) await V2X.fail(cause, res, failCtx(cause, res, { wb: wb, beam: bmm, alongX: ax, span: Lb, D: Db, face: P }));
+        else {
         await U.shot({ box: new R.Box3(V(p.x - (ax ? Lb / 2 : 0.6), p.y - 1.0, p.z - (ax ? 0.6 : Lb / 2)), V(p.x + (ax ? Lb / 2 : 0.6), p.y + 0.6, p.z + (ax ? 0.6 : Lb / 2))), dir: ax ? [-0.2, 0.15, -0.97] : [-0.97, 0.15, -0.2], fov: 30 }, 500);
         ui.close = true; ui.pulse = false; drawCues(res); // close-up on the failure: no path or pulses across it, glow sized for this camera
         U.sfx('crack');
@@ -966,10 +1106,14 @@
         });
         U.impact([p.x, p.y, p.z], { sfx: 'fail', size: 0.6 });
         U.label('l6x', [p.x, p.y - Db / 2 - 0.25, p.z], wb.mode === 'shear' ? 'Diagonal shear cracks near the supports (drawn wide)' : wb.mode === 'crush' ? 'Top concrete crushes at mid span (drawn wide)' : 'Sags and cracks at mid span (drawn exaggerated)', 'bad', 8);
-        U.banner({ t: 'Beam fails: ' + beamName(wb), b: wb.mode === 'shear' ? 'v &gt; v<sub>c</sub> + links near the supports' : wb.mode === 'crush' ? 'K &gt; K\' = 0.156: the section is too shallow' : 'L/d actual &gt; L/d allowable: it sags' });
+        }
+        failCard(wb.mode === 'shear' ? 'Beam cracks in shear' : wb.mode === 'crush' ? 'Beam crushes at mid span' : 'Beam sags too far', chainOf(cause, res), wb.mode === 'shear' ? 'v = V / (b d) ≤ v<sub>c</sub>' : wb.mode === 'crush' ? 'K = M / (b d² f<sub>cu</sub>) ≤ K′ = 0.156' : defEq(wb.r));
         key = 's6d13';
       } else {
         var sm = slabMesh();
+        cause = 'slab'; ui.failed = true;
+        if (V2X.fail) await V2X.fail(cause, res, failCtx(cause, res, { slab: sm, mode: res.slab.mode, y: lvY(1), t: st.t / 1000 }));
+        else {
         await U.shot({ box: new R.Box3(V(sm.position.x - st.a / 2, lvY(1) - 1.4, sm.position.z - st.b / 2), V(sm.position.x + st.a / 2, lvY(1) + 0.3, sm.position.z + st.b / 2)), dir: [-0.45, -0.12, -0.88], fov: 32 }, 500);
         ui.close = true; ui.pulse = false; drawCues(res); // close-up on the failure: no path or pulses across it, glow sized for this camera
         U.sfx('crack');
@@ -980,7 +1124,8 @@
         });
         U.impact([sm.position.x, lvY(1) - 0.2, sm.position.z], { sfx: 'fail', size: 0.6 });
         U.label('l6x', [sm.position.x, lvY(1) - 0.5, sm.position.z - st.b / 2], 'Slab sags and cracks underneath (drawn exaggerated)', 'bad', 8);
-        U.banner({ t: 'Slab too thin', b: res.slab.uD >= res.slab.uK ? 'L/d actual &gt; L/d allowable' : 'K &gt; K\' = 0.156' });
+        }
+        failCard('Slab too thin', chainOf('slab', res), res.slab.uD >= res.slab.uK ? defEq(res.slab.r) : 'K = M / (b d² f<sub>cu</sub>) ≤ K′ = 0.156');
         key = 's6d11';
       }
       ui.prev = { s: JSON.parse(JSON.stringify(st)), res: res };
@@ -991,7 +1136,8 @@
       else U.emit('test', { stood: false, task: st.task, gov: res.pass ? 'changed' : g.id });
       strip.innerHTML = stripHtml(res);
       await U.wait(500);
-    } finally { setBusy(false); }
+      if (V2X.calm) U.clear(arr); // the load arrows show while the load is applied
+    } finally { ui.testKey = snap; setBusy(false); if (ui.res) formulas(ui.res); v2('test1', { pass: !!res.pass, gov: g.id, cause: cause }); }
   }
 
   // ---- undo/redo/reset/See inside on the design variables only
@@ -1003,7 +1149,7 @@
     if (!keepSizes && t.start) Object.assign(st, t.start);
   }
   U.tool('reset', function () { if (ui.busy) return; U.mark(); preset(st.task); if (!TASKS[st.task].start) Object.assign(st, TASKS[0].start); req(); U.shot(shotAll(), 900); });
-  function eyeTool() { st.eye = !st.eye; ui.close = false; U.toolOn('eye', st.eye); if (st.eye) U.shot(lookShot(), 900); if (ui.res) { labels(ui.res); drawInside(ui.res); drawCues(ui.res); } U.dirty = true; U.emit('eye'); }
+  function eyeTool() { st.eye = !st.eye; ui.close = false; U.toolOn('eye', st.eye); if (st.eye) U.shot(lookShot(), 900); if (ui.res) { labels(ui.res); drawInside(ui.res); drawCues(ui.res); } U.dirty = true; U.emit('eye'); v2('eye', st.eye && ui.res ? lookMember(ui.res) : null); }
   U.tool('eye', eyeTool);
   // QA hooks for fix/qa/cue-gate.mjs (no effect on the trainee's flow). over() = the task 1 preset (soil under B2
   // 128 %, slab 108 %); views put another member at the weakest link by searching the steppers with compute()
@@ -1041,13 +1187,21 @@
     return function (ev, d) { var t = TASKS[i].fix; return ev === 'test' && d && d.stood && d.loads === true && d.task === i && d.n === t.n && d.use === t.use && d.soil === t.soil && d.a === t.a && d.b === t.b; };
   }
   var steps = [
-    { t: 'Three storeys', prompt: 'Make every member pass, then press Test', shot: shotAll,
-      enter: function () { preset(0); req(); say('s6d01'); }, test: taskTest(0), after: function () { ui.done[0] = true; } },
-    { t: 'Firm clay', prompt: 'Design the block for firm clay, then press Test', shot: shotAll,
-      enter: function () { preset(1, true); req(); say('s6d03'); }, test: taskTest(1), after: function () { ui.done[1] = true; } },
-    { t: 'Fourth storey', prompt: 'Add the fourth storey, then press Test', shot: shotAll,
-      enter: function () { preset(2, true); req(); say('s6d05'); }, test: taskTest(2), after: function () { ui.done[2] = true; } }
+    { t: 'Three storeys', prompt: 'Make every member pass, then test the building', shot: shotAll,
+      enter: function () { preset(0); req(); v2('step', 0); say('s6v01'); }, test: taskTest(0), after: function () { ui.done[0] = true; } },
+    { t: 'Firm clay', prompt: 'Design the block for firm clay, then test it', shot: shotAll,
+      enter: function () { preset(1, true); req(); v2('step', 1); say('s6d03'); }, test: taskTest(1), after: function () { ui.done[1] = true; } },
+    { t: 'Fourth storey', prompt: 'The fourth storey is on. Resize what fails, then test it.', shot: shotAll,
+      enter: function () { preset(2); req(); v2('step', 2); say('s6d05'); }, test: taskTest(2), after: function () { ui.done[2] = true; } }
   ];
+  window.__S6 = { testedNow: testedNow, designKey: designKey, E: E, U: U, R: R, V: V, C: C, CUES: window.CUES, st: st, ui: ui, tasks: TASKS, LIM: LIM, COV: COV, BAR: BAR, BW: BW, M: M, X: V2X,
+    on: function (ev, f) { (V2ON[ev] = V2ON[ev] || []).push(f); }, v2: v2,
+    compute: compute, draw: draw, req: function () { req(); }, test: function () { return test(); }, preset: preset, eye: function () { eyeTool(); },
+    say: say, lines: LINES, clips: CLIPS, steps: steps, loadsOk: loadsOk, soilOf: soilOf, useOf: useOf, qaFind: qaFind,
+    groups: { bld: bld, ins: ins, fx3: fx3, ghost: ghost, pul: pul, cue: cue, arr: arr },
+    gx: gx, gz: gz, lvY: lvY, FD: FD, HS: HS, slabMesh: slabMesh, beamMesh: beamMesh, findMesh: findMesh, footMesh: footMesh, colMesh: colMesh,
+    lookMember: lookMember, lookCol: lookCol, lookBeam: lookBeam, lookShot: lookShot, shotAll: shotAll, drawInside: function () { if (ui.res) drawInside(ui.res); }, applyDef: applyDef,
+    crackLine: crackLine, box: box, strip: strip, defs: function () { return defs; } };
   preset(0); draw();
   (async function () {
     await U.start();

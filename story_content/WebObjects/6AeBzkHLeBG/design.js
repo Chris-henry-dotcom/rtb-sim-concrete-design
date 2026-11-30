@@ -11,6 +11,9 @@
   var E = window.__eng, C = window.RCcalc;
   if (!E || !C) { console.error('design.js: lab.js or calc.js missing'); return; }
   var U = E.lab, R = E.R, I = E.I, $ = E.He;
+  // v2 seam (fix/BRIEF-v2-cdlab.md section 3, fix/V2-PATTERN.md section 2): overrides V2X, hook bus v2(ev, ...)
+  var V2X = {}, V2ON = {};
+  function v2(ev, a, b, c) { (V2ON[ev] || []).forEach(function (f) { try { f(a, b, c); } catch (e) { console.error('v2 ' + ev, e); } }); }
 
   // ---- manual data
   // Task 30 (T L2875-L2880): simply supported beam, 8 m, 20 kN at 3 m from A. Reactions, equilibrium, internal forces.
@@ -30,7 +33,7 @@
   var BLANK = { L: 8, p1: 0, a1: 3, k1: 'Qk', p2: 0, a2: 5, k2: 'Qk', gk: 0, qk: 0, wk: 0, uv: 0, uvEnd: 'A', uvK: 'Gk', combo: 'none' };
   var TASKS = [
     { id: 't30', name: 'Task 30: reactions', ref: '',
-      given: 'Pedestrian bridge beam: simply supported, 8 m, 20 kN at 3 m from A. Find RA and RB and check that the forces and the moments balance.',
+      given: 'Floor beam: simply supported, 8 m, 20 kN at 3 m from A. Find RA and RB and check that the forces and the moments balance.',
       st: { L: 8, p1: 20, a1: 3 } },
     { id: 't20', name: 'Equal reactions', ref: '',
       given: 'Task 20, beam 2: 10 m span, 50 kN at 3 m from A. Lab question: where must a second load of 40 kN go so that RA = RB?',
@@ -64,7 +67,10 @@
 
   // ---- state
   var st = Object.assign({ task: 0 }, BLANK, TASKS[0].st);
-  var ui = { raf: 0, busy: false, res: null, prev: null, last: null, cmp: false, eye: false, done: [false, false, false], sag: 0.05, crack: 0 };
+  var ui = { raf: 0, busy: false, res: null, prev: null, last: null, tst: null, cmp: false, eye: false, done: [false, false, false], sag: 0.05, crack: 0 };
+  // R1/R5 (S4R pattern): the last Test belongs to one design; any change, undo, preset or task entry makes it untested
+  function sigOf(s) { return JSON.stringify([s.task, s.L, s.p1, s.a1, s.k1, s.p2, s.a2, s.k2, s.gk, s.qk, s.wk, s.uv, s.uvK, s.uvEnd, s.combo]); }
+  function testedNow() { return !!(ui.tst && ui.tst.sig === sigOf(st)); }
   function task() { return TASKS[st.task]; }
 
   // ---- calculation (calc.mjs only)
@@ -210,25 +216,27 @@
     U.mark();
     var L = key === 'p1' || key === 'p2' ? LIM.p : key === 'uv' ? LIM.uv : LIM.w;
     st[key] = clamp(snap(st[key] + dir * L[2], L[2]), L[0], L[1]);
+    v2('change', key, st[key]);
     req();
   }
   box.addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (b) bump(b.dataset.k, +b.dataset.d); });
   function slide(el, fn) {
     var marking = false;
-    el.addEventListener('input', function () { if (ui.busy) return; if (!marking) { U.mark(); marking = true; } fn(+el.value); req(); });
+    el.addEventListener('input', function () { if (ui.busy) return; if (!marking) { U.mark(); marking = true; } fn(+el.value); v2('change', el.id === 'dlL' ? 'L' : el.id === 'dlA1' ? 'a1' : 'a2', +el.value); req(); });
     el.addEventListener('change', function () { marking = false; });
   }
   slide(sL, function (v) { st.L = snap(v, LIM.L[2]); st.a1 = Math.min(st.a1, st.L); st.a2 = Math.min(st.a2, st.L); ui.reframe = true; });
   slide(sA1, function (v) { st.a1 = snap(v, LIM.a); });
   slide(sA2, function (v) { st.a2 = snap(v, LIM.a); });
   [['dlK1', 'k1'], ['dlK2', 'k2'], ['dlKU', 'uvK'], ['dlE', 'uvEnd'], ['dlC', 'combo']].forEach(function (p) {
-    $('#' + p[0]).addEventListener('change', function () { if (ui.busy) return; U.mark(); st[p[1]] = this.value; req(); });
+    $('#' + p[0]).addEventListener('change', function () { if (ui.busy) return; U.mark(); st[p[1]] = this.value; v2('change', p[1], this.value); req(); });
   });
   $('#dlT').addEventListener('click', function () { test(); });
   $('#dlK').addEventListener('click', function () { compare(!ui.cmp); });
 
   // ---- 3D scene: hide the old cage lab (kept as data), build the beam on two supports
-  var CX = 5.5, PIER = 1.4, BRG = 0.22, SOF = PIER + BRG, H = 0.5, B = 0.3, TOP = SOF + H, ZF = 0.42;
+  // v2 (V2-09): the beam is a floor beam, top at +3.500 (storey height 3.5 m, to confirm); the piers are the ground floor columns 300 × 300
+  var CX = 5.5, PIER = 2.78, BRG = 0.22, SOF = PIER + BRG, H = 0.5, B = 0.3, TOP = SOF + H, ZF = 0.42;
   var SFD0 = 1.17, SFDA = 0.3, BMD0 = 0.74, BMDA = 0.56; // diagram baselines and heights (m) in the plane z = ZF
   var root = new R.Group(), gStat = new R.Group(), gFlex = new R.Group(), gLoad = new R.Group(), gDia = new R.Group(), gCue = new R.Group(), gIn = new R.Group(), gCmp = new R.Group();
   root.add(gStat, gFlex, gLoad, gDia, gCue, gCmp); gFlex.add(gIn);
@@ -241,6 +249,7 @@
   function xA() { return CX - st.L / 2; }
   function X(x) { return xA() + x; } // beam coordinate (m from A) to world x
   function shot() {
+    if (V2X.shot) return V2X.shot();
     var L = st.L;
     return { box: new R.Box3(I(X(0) - 0.9, -0.1, -0.5), I(X(L) + 0.9, TOP + 1.9, ZF + 0.2)), dir: [0.06, 0.2, 0.98], fov: 30, focus: [root] };
   }
@@ -251,8 +260,9 @@
       [0, L].forEach(function (x, i) {
         var w = X(x);
         E.Me(0.8, 0.1, 0.8, M.pad, w, 0.05, 0);
-        E.Me(0.42, PIER - 0.1, 0.42, M.pier, w, 0.1 + (PIER - 0.1) / 2, 0);
-        E.Me(0.5, 0.04, 0.44, M.steel, w, PIER + 0.02, 0);
+        E.Me(0.3, PIER - 0.1, 0.3, M.pier, w, 0.1 + (PIER - 0.1) / 2, 0);
+        if (!V2X.bearing) E.Me(0.5, 0.04, 0.44, M.steel, w, PIER + 0.02, 0);
+        if (V2X.bearing) { V2X.bearing(gStat, w, i === 0 ? 'pin' : 'roller'); return; } // v3: real steel pin and roller bearings (v3loads.js)
         if (i === 0) { // pin: a triangle under the beam
           var tri = new R.Mesh(new R.CylinderGeometry(0.13, 0.13, 0.36, 3), M.steel);
           tri.rotation.x = Math.PI / 2; tri.rotation.z = Math.PI; tri.position.set(w, PIER + 0.04 + 0.065, 0); gStat.add(tri);
@@ -265,8 +275,10 @@
         }
       });
     });
-    U.label('sA', [X(0) - 0.32, PIER + 0.15, 0.3], 'A · pin', 'b', 2);
-    U.label('sB', [X(L) + 0.36, PIER + 0.15, 0.3], 'B · roller', 'b', 2);
+    if (!V2X.quiet) {
+      U.label('sA', [X(0) - 0.32, PIER + 0.15, 0.3], 'A · pin', 'b', 2);
+      U.label('sB', [X(L) + 0.36, PIER + 0.15, 0.3], 'B · roller', 'b', 2);
+    }
   }
   // beam and the parts that bend with it: every mesh keeps its rest positions; bend() moves y by the shape
   var shape = function () { return 0; };
@@ -286,6 +298,7 @@
     beamLook();
   }
   function beamLook() {
+    if (V2X.beamLook) { V2X.beamLook(beam, ui.eye); return; }
     var m = beam.material; m.transparent = ui.eye; m.opacity = ui.eye ? 0.22 : 1; m.depthWrite = !ui.eye; m.needsUpdate = true;
   }
   function bend(amp) {
@@ -337,6 +350,7 @@
       [[0, 0, -hw, lg], [0, 0, hw, lg], [0, -hh, 0, lgz], [0, hh, 0, lgz]].forEach(function (q) { var m = new R.Mesh(q[3], M.link); m.position.set(q[0], q[1], q[2]); g.add(m); });
       gIn.add(g);
     }
+    if (V2X.inside) { V2X.inside(res); return; } // v2: plain bars and links, no utilisation strip, no pill
     // gradient strip on the tension face, unlit so the colour reads the same under every light
     var d = res.d, ref = res.limit || Math.max(1e-9, Math.abs(res.Mmax)), geo = new R.PlaneGeometry(L, 0.14, 120, 1), cols = [];
     var pos = geo.attributes.position;
@@ -347,7 +361,7 @@
     geo.setAttribute('color', new R.Float32BufferAttribute(cols, 3));
     var strip = flexMesh(geo, new R.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, toneMapped: false }), CX, SOF + 0.075, B / 2 + 0.004);
     strip.material.side = R.DoubleSide; strip.renderOrder = 6; gIn.add(strip);
-    U.label('in', [X(L * 0.12), SOF - 0.12, ZF], 'cover 25 mm · 3 Ø16 bottom · links Ø8 at 200' + '<br>colour: ' + (res.limit ? 'M / limit' : 'share of the peak moment'), 'b', 3);
+    U.label('in', [X(L * 0.12), SOF - 0.12, ZF], 'cover 25 mm · 3 Ø16 bottom · stirrups Ø8 at 200' + '<br>colour: ' + (res.limit ? 'M / limit' : 'share of the peak moment'), 'b', 3);
   }
 
   // forces: arrows sized to kN, labels in kN
@@ -364,7 +378,7 @@
       for (var i = 0; i <= n; i++) arrow(gLoad, I(X(L * i / n), y0 + hw, 0), I(X(L * i / n), y0, 0), 0x1E63B8, 0.012);
       U.into(gLoad, function () { E.Zn(I(X(0), y0 + hw, 0), I(X(L), y0 + hw, 0), 0.012, E.de(0x1E63B8), 6); });
       wTop = y0 + hw + 0.02;
-      U.label('w', [X(L * 0.82), wTop + 0.12, 0], 'w ' + fm(res.w, 2) + ' kN/m', 'b', 6);
+      if (!V2X.quiet) U.label('w', [X(L * 0.82), wTop + 0.12, 0], 'w ' + fm(res.w, 2) + ' kN/m', 'b', 6);
     }
     if (res.wU > 0) {
       var hu = (0.25 + 0.6 * Math.min(1, res.wU / 30)) * grow, nu = Math.max(6, Math.round(L / 0.4)), heavyA = st.uvEnd === 'A';
@@ -373,19 +387,20 @@
         if (f * hu > 0.05) arrow(gLoad, I(X(L * t), wTop + f * hu, 0), I(X(L * t), wTop, 0), 0x7C3AED, 0.011);
       }
       U.into(gLoad, function () { E.cn([I(X(0), wTop + (heavyA ? hu : 0), 0), I(X(L), wTop + (heavyA ? 0 : hu), 0)], 0x7C3AED); });
-      U.label('uv', [X(heavyA ? L * 0.12 : L * 0.88), wTop + hu + 0.14, 0], 'UVL 0 to ' + fm(res.wU, 1) + ' kN/m', 'b', 5);
+      if (!V2X.quiet) U.label('uv', [X(heavyA ? L * 0.12 : L * 0.88), wTop + hu + 0.14, 0], 'UVL 0 to ' + fm(res.wU, 1) + ' kN/m', 'b', 5);
       wTop += 0.02;
     }
     res.loads.forEach(function (p) {
-      var len = Math.max(0.3, p.P * sc) * grow, x = X(p.x);
-      arrow(gLoad, I(x, wTop + len, 0), I(x, wTop, 0), 0xDC2626, 0.03);
-      U.label(p.id, [x, wTop + len + 0.16, 0], (p.id === 'p1' ? 'P<sub>1</sub> ' : 'P<sub>2</sub> ') + kn(p.P) + (p.g !== 1 ? ' (' + fm(p.g, 1) + ' × ' + fm(p.Pk, 0) + ')' : '') + ' at ' + mm(p.x), 'bad', 9);
+      var len = Math.max(0.3, p.P * sc) * grow, x = X(p.x), top = V2X.loadTop ? V2X.loadTop(p, wTop) : wTop; // v3: on top of the load itself
+      arrow(gLoad, I(x, top + len, V2X.loadZ || 0), I(x, top, V2X.loadZ || 0), 0xDC2626, 0.03);
+      if (!V2X.quiet) U.label(p.id, [x, wTop + len + 0.16, 0], (p.id === 'p1' ? 'P<sub>1</sub> ' : 'P<sub>2</sub> ') + kn(p.P) + (p.g !== 1 ? ' (' + fm(p.g, 1) + ' × ' + fm(p.Pk, 0) + ')' : '') + ' at ' + mm(p.x), 'bad', 9);
     });
     // reactions: opposing arrows up into the supports, in front of the piers
     [['ra', 0, res.RA, 'A'], ['rb', L, res.RB, 'B']].forEach(function (q) {
       var len = Math.max(0.25, Math.abs(q[2]) * sc) * grow, x = X(q[1]), up = q[2] >= 0;
-      if (Math.abs(q[2]) > 1e-9) arrow(gLoad, I(x, up ? SOF - 0.04 - len : SOF - 0.04, ZF), I(x, up ? SOF - 0.04 : SOF - 0.04 - len, ZF), 0x16A34A, 0.03);
-      U.label(q[0], [x + (q[3] === 'A' ? -0.62 : 0.62), 0.32, ZF], 'R<sub>' + q[3] + '</sub> ' + kn(q[2]) + (up ? ' ↑' : ' ↓'), 'ok', 10);
+      var y1 = V2X.reactTop || SOF - 0.04; // v3: the push comes up into the bearing
+      if (Math.abs(q[2]) > 1e-9) arrow(gLoad, I(x, up ? y1 - len : y1, ZF), I(x, up ? y1 : y1 - len, ZF), 0x2f9e44, V2X.reactR || 0.03);
+      if (!V2X.quiet) U.label(q[0], [x + (q[3] === 'A' ? -0.62 : 0.62), 0.32, ZF], 'R<sub>' + q[3] + '</sub> ' + kn(q[2]) + (up ? ' ↑' : ' ↓'), 'ok', 10);
     });
   }
 
@@ -414,6 +429,7 @@
   function drawDiagrams(res) {
     U.clear(gDia);
     var d = res.d, sc = scales(res), L = res.L;
+    if (V2X.diagrams) { U.clear(gCmp); U.unlabel(/^(sfd|vmax|bmd|mmax|lim|cm)$/); V2X.diagrams(res, sc); drawCompareTable(res); return; }
     gDia.add(ribbon(d.x_m, d.V_kN, SFD0, sc.v, 0x1E63B8, 0xDC2626, 0.3));
     gDia.add(ribbon(d.x_m, d.M_kNm, BMD0, sc.m, 0xF0A500, 0x7C3AED, 0.32));
     outline(gDia, d.x_m, d.V_kN, SFD0, sc.v, 0x1E63B8);
@@ -436,6 +452,7 @@
   var cue = { t: [], c: [], pulse: null, u: 0, x: 0 };
   function drawCues(res) {
     U.clear(gCue); cue.t = []; cue.c = []; cue.pulse = null;
+    if (V2X.quiet) { cue.u = 0; return; } // v2: no cues at rest (V2-01); the failure event draws its own marks
     var u = res.limit ? res.u : 0.45, x = X(res.xM), col = colorU(Math.min(1.2, u)).getHex();
     cue.u = u; cue.x = x;
     if (!(Math.abs(res.Mmax) > 1e-9)) return;
@@ -458,7 +475,7 @@
   }
 
   // load path: pulses travel from each load to A or B in the lever-rule share, then down the pier to the ground
-  var NP = 40, pulses = new R.InstancedMesh(new R.SphereGeometry(0.035, 10, 8), new R.MeshBasicMaterial({ color: 0xF0A500, toneMapped: false }), NP);
+  var NP = 40, pulses = new R.InstancedMesh(new R.SphereGeometry(0.035, 10, 8), new R.MeshBasicMaterial({ color: 0x1c7ed6, toneMapped: false }), NP);
   pulses.frustumCulled = false; root.add(pulses);
   var parts = []; for (var q = 0; q < NP; q++) parts.push({ t: Math.random(), x: 0, toA: true, sp: 0.5 });
   var dummy = new R.Object3D();
@@ -473,6 +490,8 @@
   }
   function tick(now) {
     var res = ui.res; if (!res) return;
+    if (V2X.quiet && !ui.pathOn) { if (pulses.visible) { pulses.visible = false; U.dirty = true; } return; } // v2: the load path runs only during Test
+    if (!pulses.visible) pulses.visible = true;
     var L = res.L, k = 0, dt = 1 / 30;
     for (var i = 0; i < NP; i++) {
       var p = parts[i]; p.t += dt * p.sp;
@@ -507,11 +526,20 @@
     U.clear(gCmp); U.unlabel(/^c(ra|rb|m)$/);
     var host = $('#dlCmp');
     if (!ui.cmp || !ui.prev) { host.innerHTML = ''; return; }
+    drawCompareLines(res, sc);
+    drawCompareTable(res);
+  }
+  function drawCompareLines(res, sc) {
     var p = ui.prev, L = p.L;
     var Xp = function (x) { return X(0) + x * res.L / L; }; // previous diagrams stretched to the current span
     var draw = function (vs, base, s) { var pts = p.d.x_m.map(function (x, i) { return I(Xp(x), base + s * vs[i], ZF + 0.004); }); U.into(gCmp, function () { E.cn(pts, 0x475569, 1, true); }); };
     draw(p.d.V_kN, SFD0, sc.v); draw(p.d.M_kNm, BMD0, sc.m);
     U.label('cm', [Xp(p.xM), BMD0 + sc.m * p.Mmax + 0.1, ZF], 'previous M<sub>max</sub> ' + knm(p.Mmax), 'b', 5);
+  }
+  function drawCompareTable(res) {
+    var host = $('#dlCmp');
+    if (!ui.cmp || !ui.prev) { host.innerHTML = ''; return; }
+    var p = ui.prev;
     var row = function (n, a, b, u) { return '<tr><td>' + n + '</td><td>' + a + '</td><td><b>' + b + '</b></td><td>' + u + '</td></tr>'; };
     host.innerHTML = '<table aria-label="Previous test against the current design"><tr><th>Compare</th><th>previous test</th><th>now</th><th></th></tr>' +
       row('Span L', fm(p.L, 1), fm(res.L, 1), 'm') + row('Total load ΣP', fm(p.total, 1), fm(res.total, 1), 'kN') +
@@ -549,6 +577,8 @@
     return '<svg viewBox="0 0 300 152" width="300" height="152" role="img" aria-label="Free body diagram">' + s + '</svg>';
   }
   function formulas(res) {
+    // R5: before Test the readout says no pass or fail (no colours, "vs" in place of <= or >, no percentage)
+    var T = testedNow(), okc = function (b) { return T ? (b ? 'ok' : 'bad') : ''; };
     var r = res.r, s = st, cb = COMBOS.filter(function (c) { return c.id === s.combo; })[0];
     var gL = [];
     res.lc.steps.forEach(function (stp) {
@@ -578,8 +608,18 @@
       { h: 'Support reactions', tag: 'manual', rows: gR },
       { h: 'Internal forces: SFD and BMD', tag: 'manual', rows: gI }
     ];
-    if (res.limit) groups.push({ h: 'Moment limit of the beam', p: 100 * res.u, rows: [['M<sub>max</sub> ≤ M<sub>limit</sub>', 'limit = Task 32 beam, 20 kN/m on 6 m, wL²/8', knm(res.Mmax) + ' ≤ ' + knm(res.limit), okc(!res.fail)]] });
-    U.fx({ sub: task().name + ' · live values', dg: fbd(res), groups: groups });
+    if (res.limit) groups.push({ h: 'Moment limit of the beam', p: T ? 100 * res.u : undefined, rows: [['M<sub>max</sub> ≤ M<sub>limit</sub>', 'limit = Task 32 beam, 20 kN/m on 6 m, wL²/8', knm(res.Mmax) + (T ? (res.fail ? ' > ' : ' ≤ ') : ' vs ') + knm(res.limit), okc(!res.fail)]] });
+    U.fx({ sub: task().name + (T ? ' · tested' : ' · live values'), dg: fbd(res), groups: groups });
+    gauge(res);
+  }
+  // R5: the readout (#read) is closed at rest; it opens with the fx button, neutral grey before Test
+  function gauge(res) {
+    var rd = $('#read');
+    if (!U.fxOn || !res) { U.gauge(null); return; }
+    var T = testedNow(), pc = T ? undefined : '–';
+    U.gauge([['Share of the load at A', 'R<sub>A</sub> ' + kn(res.RA) + ' of ΣP ' + kn(res.total), res.total > 0 ? 100 * res.RA / res.total : 0, res.total > 0 ? fm(100 * res.RA / res.total, 0) + ' %' : '·'],
+      res.limit ? ['Moment and limit', 'M<sub>max</sub> ' + knm(res.Mmax) + (T ? (res.fail ? ' > ' : ' ≤ ') : ' vs ') + knm(res.limit), 100 * res.u, pc] : ['Largest moment', 'at x = ' + mm(res.xM), 0, knm(res.Mmax)]]);
+    if (rd) rd.classList.toggle('nt', !T);
   }
 
   // ---- draw
@@ -588,15 +628,14 @@
     ui.raf = 0;
     var res = compute(); ui.res = res;
     hideOld();
-    if (!beam || ui.builtL !== st.L) { buildStatic(); buildBeam(); ui.builtL = st.L; }
+    if (!beam || ui.builtL !== st.L) { buildStatic(); buildBeam(); ui.builtL = st.L; v2('rebuild', res); }
     shape = makeShape(res.d, res.L);
     buildInside(res);
     bend(ui.sag);
     drawLoads(res); drawDiagrams(res); drawCues(res);
+    if (V2X.afterScene) V2X.afterScene(res);
     var L = res.L;
-    U.gauge([['Share of the load at A', 'R<sub>A</sub> ' + kn(res.RA) + ' of ΣP ' + kn(res.total), res.total > 0 ? 100 * res.RA / res.total : 0, res.total > 0 ? fm(100 * res.RA / res.total, 0) + ' %' : '·'],
-      res.limit ? ['Moment / limit', 'M<sub>max</sub> ' + knm(res.Mmax) + ' / ' + knm(res.limit), 100 * res.u] : ['Largest moment', 'at x = ' + mm(res.xM), 0, knm(res.Mmax)]]);
-    formulas(res);
+    formulas(res); // also the readout (gauge), only while fx is open (R5)
     var t = task();
     $('#dlH').textContent = t.name;
     $('#dlG').textContent = t.given;
@@ -623,6 +662,7 @@
     if (!ui.busy) { U.banner(null); U.why && U.why(null); }
     U.dirty = true;
     U.emit('design', { task: st.task, ok: res.taskOk });
+    v2('draw', res);
   }
 
   // ---- Test: 2 to 4 s of loading and its consequence at the exact place
@@ -647,31 +687,37 @@
     setBusy(true);
     try {
       U.banner(null);
+      v2('testStart', res);
       await U.shot(shot(), 500);
       U.sfx('thud', 0.5);
       var s0 = ui.sag, s1 = res.fail ? 0.16 : 0.1;
       await U.anim(1000, function (t) { var e = t * t * (3 - 2 * t); drawLoads(res, 0.05 + 0.95 * e); ui.sag = s0 + (s1 - s0) * e; bend(ui.sag); });
-      if (res.fail) {
+      if (res.fail && V2X.fail) {
+        await V2X.fail(res, { say: say, s0: s0, s1: s1 });
+      } else if (res.fail) {
         U.sfx('crack');
         await U.anim(900, function (t) { crackAt(res, t); ui.sag = s1 + 0.1 * t; bend(ui.sag); });
         U.impact([X(res.xM), SOF, B / 2], { sfx: 'fail', size: 0.7 });
         U.shake && U.shake(0.03, 300);
-        U.banner({ t: 'BENDING FAILURE', b: 'M<sub>max</sub> ' + knm(res.Mmax) + ' &gt; limit ' + knm(res.limit) + ' at ' + mm(res.xM) + ' from A' });
+        U.banner({ t: 'BENDING FAILURE', b: '' }); // R2: the name only
         U.label('why', [X(res.xM), SOF - 0.5, ZF], 'cracks on the tension face: span ' + fm(res.L, 1) + ' m too long for w ' + fm(res.w, 1) + ' kN/m', 'bad', 12);
         say('s1d07');
       } else {
         U.sfx('ok');
-        U.banner({ ok: true, hold: true, t: 'IN EQUILIBRIUM', b: 'R<sub>A</sub> ' + kn(res.RA) + ' + R<sub>B</sub> ' + kn(res.RB) + ' = ΣP ' + kn(res.total) + ' · ΣM<sub>A</sub> = 0' + (res.limit ? ' · M ' + fm(100 * res.u, 0) + ' % of the limit' : '') });
+        U.banner({ ok: true, hold: true, t: 'IN EQUILIBRIUM', b: st.task === 0 ? '' : 'R<sub>A</sub> ' + kn(res.RA) + ' + R<sub>B</sub> ' + kn(res.RB) + ' = ΣP ' + kn(res.total) + ' · ΣM<sub>A</sub> = 0' + (res.limit ? ' · M ' + fm(100 * res.u, 0) + ' % of the limit' : '') });
       }
       // previous attempt for Compare
       ui.prev = ui.last; ui.last = { L: res.L, total: res.total, RA: res.RA, RB: res.RB, Mmax: res.Mmax, xM: res.xM, Vmax: res.Vmax, d: res.d };
+      if (st.task === tk0) ui.tst = { sig: sigOf(st), pass: !!res.taskOk, fail: !!res.fail, task: tk0 }; // R1
       if (st.task === tk0) U.emit('test', { task: st.task, ok: res.taskOk, fail: res.fail, eq: Math.abs(res.sumFy) < 1e-6 && Math.abs(res.sumMA) < 1e-6 });
       if (!res.taskOk && !res.fail) testHint(res);
+      v2('testEnd', res, res.fail);
+      formulas(res); // R5: the readout now shows the tested result
       await U.wait(600);
     } finally {
       setBusy(false);
       ui.sag = 0.05;
-      setTimeout(function () { if (!ui.busy) { gFlex.children.filter(function (o) { return o.userData.crack; }).forEach(function (o) { gFlex.remove(o); }); U.unlabel('why'); bend(ui.sag); drawLoads(ui.res); } }, res.fail ? 3500 : 1500);
+      if (!V2X.keepAfterTest) setTimeout(function () { if (!ui.busy) { gFlex.children.filter(function (o) { return o.userData.crack; }).forEach(function (o) { gFlex.remove(o); }); U.unlabel('why'); bend(ui.sag); drawLoads(ui.res); } }, res.fail ? 3500 : 1500);
     }
   }
   function testHint(res) {
@@ -687,19 +733,19 @@
 
   // ---- undo/redo/reset/See inside on the inputs only
   U.history({ get: function () { return JSON.parse(JSON.stringify(st)); }, set: function (v) { if (ui.busy) return; Object.assign(st, v); ui.reframe = true; req(); } }); // review L5 #3: no undo/redo during Test
-  function preset(i) { Object.assign(st, BLANK, TASKS[i].st, { task: i }); ui.reframe = true; }
+  function preset(i) { Object.assign(st, BLANK, TASKS[i].st, { task: i }); ui.reframe = true; ui.tst = null; }
   U.tool('reset', function () { if (ui.busy) return; U.mark(); preset(st.task); req(); });
   U.tool('eye', function () { ui.eye = !ui.eye; U.toolOn && U.toolOn('eye', ui.eye); if (beam) beamLook(); if (ui.res) { buildInside(ui.res); bend(ui.sag); } U.dirty = true; U.emit('eye'); });
   U.drag(null); U.zone && U.zone(null); U.hilite && U.hilite(null); U.unlabel();
   if (U.cfg) U.cfg.praise = LINES.s1d08;
 
   var steps = [
-    { t: 'Task 30', prompt: 'Read RA and RB, then press Test', shot: shot,
+    { t: 'Task 30', prompt: 'Open fx to read RA and RB, then press Test', shot: shot,
       enter: function () { preset(0); req(); say('s1d01'); },
       test: function (ev, d) { return ev === 'test' && d && d.task === 0 && d.ok; },
       after: async function () {
-        box.style.visibility = 'hidden';
-        try { await U.ask('Task 30: what is the reaction at support A?', ['7.5 kN', '12.5 kN', '20 kN'], 1); } finally { box.style.visibility = ''; }
+        box.style.visibility = 'hidden'; v2('ask', true);
+        try { await U.ask('Task 30: what is the reaction at support A?', ['7.5 kN', '12.5 kN', '20 kN'], 1); } finally { box.style.visibility = ''; v2('ask', false); }
         ui.done[0] = true; say('s1d02');
       } },
     { t: 'Equal reactions', prompt: 'Place P2 so that RA = RB, then Test', shot: shot,
@@ -711,6 +757,14 @@
       test: function (ev, d) { return ev === 'test' && d && d.task === 2 && d.ok; },
       after: function () { ui.done[2] = true; say('s1d06'); } }
   ];
+  (function () { var sf = U.showFx; U.showFx = function (on) { sf(on); gauge(ui.res); }; })(); // R5: the readout follows fx
+  window.__S1 = { testedNow: testedNow, sigOf: sigOf, E: E, U: U, R: R, I: I, C: C, M: M, st: st, ui: ui, tasks: TASKS, lines: LINES, X: V2X,
+    on: function (ev, f) { (V2ON[ev] = V2ON[ev] || []).push(f); }, fire: v2, compute: compute, LIM: LIM, COMBOS: COMBOS, near: near, only: only, preset: preset, draw: draw, req: req, test: test,
+    bump: bump, say: say, shot: shot, bend: bend, drawLoads: drawLoads, X0: X, xA: xA, longest: longest, limit: M_LIMIT,
+    geo: { CX: CX, PIER: PIER, BRG: BRG, SOF: SOF, H: H, B: B, TOP: TOP, ZF: ZF, SFD0: SFD0, SFDA: SFDA, BMD0: BMD0, BMDA: BMDA },
+    groups: { root: root, gStat: gStat, gFlex: gFlex, gLoad: gLoad, gDia: gDia, gCue: gCue, gIn: gIn, gCmp: gCmp, pulses: pulses },
+    beam: function () { return beam; }, axis: function () { return axis; }, shape: function () { return shape; }, box: box };
+  window.__S1.steps = steps;
   preset(0); draw();
   (async function () {
     await U.start();

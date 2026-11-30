@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BDCBD501 Load path lab · Home</title>
+<link rel="stylesheet" href="../_v3/kit/v3load.css"><script src="../_v3/kit/v3load.js"></script>
+
+<style>
+:root{--blue:#1E63B8;--card:#1A4F9C;--navy:#0F2E5A;--amb:#F0A500;--grn:#16A34A;--red:#DC2626;--ink:#14243a;--muted:#5d6b7c;--sign:#77797c}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d1b2e;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
+#ui{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:linear-gradient(180deg,#dfe8f1 0%,#cfdbe6 60%,#c3d2e0 100%)}
+button{font:inherit;cursor:pointer;border:0;background:none;padding:0;color:inherit}
+svg{display:block}
+#top{position:absolute;left:0;top:0;width:1920px;height:84px;background:var(--navy);display:flex;align-items:center;padding:0 28px;gap:18px}
+#top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--amb) 0 30%,var(--blue) 30% 100%)}
+.ttl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;font-weight:800;color:#fff;letter-spacing:.05em;white-space:nowrap;text-align:center}
+.sp{flex:1}
+.tbtn{display:flex;align-items:center;gap:10px;height:52px;padding:0 22px;border-radius:14px;font-size:19px;font-weight:800;color:#fff;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06)}.tbtn:hover{background:rgba(255,255,255,.14)}.tbtn svg{width:24px;height:24px}
+/* load path */
+#strip{position:absolute;left:28px;top:104px;width:1400px;height:64px;border-radius:18px;background:#fff;box-shadow:0 8px 22px rgba(15,46,90,.14);display:flex;align-items:center;justify-content:center;padding:0 16px;gap:12px}
+#strip>b{font-size:17px;color:var(--navy);letter-spacing:.08em;margin-right:6px}
+#path{display:flex;align-items:center;gap:6px}
+.seg{display:flex;align-items:center;gap:9px;height:44px;padding:0 16px 0 10px;border-radius:12px;background:#eef2f6;color:#6b7684;font-size:16px;font-weight:800;letter-spacing:.06em;transition:background .2s,color .2s,transform .2s}.seg svg{width:28px;height:28px}
+.seg.on{background:var(--card);color:#fff;transform:translateY(-2px)}.chev{width:20px;height:20px;color:#9aa6b4}
+/* cards */
+#grid{position:absolute;left:28px;top:186px;width:1400px;height:806px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:20px}
+.cd{position:relative;border-radius:22px;overflow:hidden;background:#d4e0ec;box-shadow:0 10px 26px rgba(15,46,90,.2);transition:transform .25s ease,box-shadow .25s ease;cursor:pointer;outline:4px solid transparent;outline-offset:-4px}
+.cd:hover,.cd.kb{transform:translateY(-5px);box-shadow:0 18px 36px rgba(15,46,90,.3);outline-color:var(--amb)}
+.cd .th{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease}.cd:hover .th,.cd.kb .th{transform:scale(1.06)}
+.num{position:absolute;left:16px;top:16px;width:44px;height:44px;border-radius:12px;background:var(--navy);color:#fff;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.st{position:absolute;right:14px;top:16px;height:34px;display:flex;align-items:center;gap:8px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.08em;box-shadow:0 3px 8px rgba(0,0,0,.14)}
+.st.ns{background:rgba(255,255,255,.92);color:#6b7684}.st.nx{background:var(--amb);color:#1d2a38}.st.ip{background:#fff3d6;color:#9a5b00}.st.dn{background:var(--grn);color:#fff}.st .stars{color:#ffd56a;letter-spacing:2px;font-size:15px}.st svg{width:17px;height:17px}
+.bt{position:absolute;left:0;right:0;bottom:0;padding:70px 86px 20px 18px;background:linear-gradient(180deg,rgba(15,46,90,0) 0%,rgba(15,46,90,.75) 45%,rgba(15,46,90,.94) 100%);color:#fff;pointer-events:none}
+.fin{width:max-content;margin-bottom:6px;height:28px;display:flex;align-items:center;gap:6px;padding:0 11px;border-radius:999px;background:var(--amb);color:#1d2a38;font-size:13px;font-weight:800;letter-spacing:.1em}.fin svg{width:16px;height:16px}
+.bt h3{margin:0;font-size:27px;font-weight:800;line-height:1.1}.bt p{margin:5px 0 10px;font-size:16px;line-height:1.3;color:#d9e6f5}
+.go2{position:absolute;right:16px;bottom:16px;width:56px;height:56px;border-radius:50%;background:var(--amb);color:#1d2a38;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25);transition:transform .2s}.go2 svg{width:26px;height:26px;margin-left:3px}.cd:hover .go2,.cd.kb .go2{transform:scale(1.12)}
+.b{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;height:46px;border-radius:12px;font-size:16px;font-weight:800;letter-spacing:.06em}.b svg{width:19px;height:19px}
+.b.ex{background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.75)}.b.ex:hover{background:rgba(255,255,255,.24)}.b.ms{background:var(--amb);color:#1d2a38}.b.ms:hover{filter:brightness(1.07)}
+.pb{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.15)}.pb i{display:block;height:100%;background:#22C55E}
+.cd.final{outline-color:rgba(240,165,0,.55)}
+/* right column: progress, how it works, signer */
+#side{position:absolute;left:1448px;top:104px;width:444px;height:530px;display:flex;flex-direction:column;gap:16px}
+.pan{border-radius:18px;background:#fff;box-shadow:0 8px 22px rgba(15,46,90,.14);padding:18px 20px}
+#prog{display:flex;align-items:center;gap:16px}#prog .ring{width:64px;height:64px}#prog b{font-size:30px;color:var(--navy)}#prog small{display:block;font-size:13px;font-weight:800;letter-spacing:.14em;color:var(--muted)}
+#how h4{margin:0 0 12px;font-size:13px;letter-spacing:.16em;color:var(--muted)}
+.hw{display:flex;align-items:center;gap:14px;margin-bottom:12px}.hw i{width:52px;height:52px;border-radius:14px;background:#eef3fa;color:var(--card);display:grid;place-items:center;flex:none}.hw i svg{width:28px;height:28px}.hw b{font-size:20px;color:var(--navy)}.hw span{display:block;font-size:15px;color:var(--muted)}
+.hw.a i{background:var(--amb);color:#1d2a38}
+#sign{position:absolute;left:1448px;top:648px;width:444px;height:344px;border-radius:18px;background:var(--sign);overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.25)}#signv{position:absolute;inset:0}
+#sign .nm{position:absolute;left:14px;top:11px;font-size:12px;letter-spacing:.16em;font-weight:800;color:rgba(255,255,255,.85)}#sign .ld{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.85);font-size:15px}
+#sign.hide{display:none}
+/* bottom: captions + toggles */
+#bot{position:absolute;left:28px;top:1006px;width:1864px;height:58px;display:flex;align-items:center;gap:12px}
+#cap{flex:1;height:56px;display:flex;align-items:center;padding:0 22px;border-radius:14px;background:rgba(10,22,40,.84);color:#fff;font-size:19px;line-height:1.3}#cap.off{visibility:hidden}
+.ib{width:56px;height:56px;border-radius:14px;background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(15,46,90,.16)}.ib svg{width:27px;height:27px}.ib b{font-size:17px}.ib.off{opacity:.45}
+/* modals */
+.dim{position:absolute;inset:0;background:rgba(10,25,45,.5);display:none;z-index:5}.dim.show{display:block}
+.mo{position:absolute;left:720px;top:520px;transform:translate(-50%,-50%);background:#fff;border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.3);padding:30px 36px;border-top:8px solid var(--amb);text-align:center}
+.mo .k{font-size:15px;font-weight:800;letter-spacing:.16em;color:#c2610c}.mo h2{margin:6px 0 12px;font-size:36px;color:var(--navy)}.mo p{font-size:21px;line-height:1.45;color:#2b3b50;margin:0 0 6px}
+.mo .x{position:absolute;right:18px;top:18px;width:48px;height:48px;border-radius:50%;background:#eef3f8;color:var(--navy);display:flex;align-items:center;justify-content:center}.mo .x svg{width:22px;height:22px}
+.go{display:inline-flex;align-items:center;gap:12px;font-size:21px;font-weight:800;color:#1d2a38;background:var(--amb);border-radius:999px;padding:15px 44px;margin-top:18px}
+#guide{width:1100px;text-align:left}.gg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.gi{border-radius:16px;background:#f2f5f9;padding:16px 18px}.gi b{display:flex;align-items:center;gap:10px;font-size:20px;color:var(--navy);margin-bottom:6px}
+.gi b i{width:34px;height:34px;border-radius:10px;background:var(--card);color:#fff;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:17px}.gi p{margin:0;font-size:17px;line-height:1.45;color:#2b3b50}
+#guide .go{margin-top:20px}#welcome{width:860px}
+/* V2-08 guided path: done / next / locked */
+#how{display:none}
+#pathp{padding:16px 18px 18px}#pathp h4{margin:0 0 8px;font-size:13px;letter-spacing:.16em;color:var(--muted)}
+.pr{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 8px;border-radius:12px;text-align:left}
+.pr:not(.lk):hover{background:#f1f5fa}.pr.lk{cursor:not-allowed}
+.pr+.pr::before{content:"";position:absolute;left:24px;top:-8px;width:3px;height:16px;background:#d6dee8;border-radius:2px}.pr.dn+.pr::before{background:var(--grn)}
+.pr .pc{position:relative;z-index:1;width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:800;background:#eef2f6;color:#8a96a5;border:2px solid #d6dee8}.pr .pc svg{width:17px;height:17px}
+.pr.dn .pc{background:var(--grn);border-color:var(--grn);color:#fff}.pr.nx .pc{background:var(--amb);border-color:var(--amb);color:#1d2a38;box-shadow:0 0 0 5px rgba(240,165,0,.22)}
+.pr .pt{flex:1;font-size:17px;font-weight:800;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr.lk .pt{color:#8a96a5}
+.pr .ps{font-size:12px;font-weight:800;letter-spacing:.1em;color:#8a96a5}.pr.dn .ps{color:#15803D}.pr.nx .ps{color:#b06a00}
+#cont{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:54px;margin-top:12px;border-radius:14px;background:var(--amb);color:#1d2a38;font-size:18px;font-weight:800;letter-spacing:.05em;box-shadow:0 6px 14px rgba(240,165,0,.3)}#cont:hover{filter:brightness(1.06)}#cont svg{width:20px;height:20px}
+#cont.fin{background:#e8f5ec;color:#15803D;box-shadow:none;cursor:default}
+.st.lk{background:rgba(20,36,58,.82);color:#dfe7f1}
+.cd.lk{cursor:not-allowed}.cd.lk .th{filter:grayscale(.85) brightness(.72)}.cd.lk:hover,.cd.lk.kb{transform:none;box-shadow:0 10px 26px rgba(15,46,90,.2);outline-color:rgba(255,255,255,.35)}.cd.lk:hover .th{transform:none}
+.cd.lk .go2{background:rgba(255,255,255,.2);color:#fff;border:2px solid rgba(255,255,255,.55)}.cd.lk .go2 svg{margin-left:0}.cd.lk:hover .go2{transform:none}
+.cd.nx{outline-color:var(--amb)}
+.cd.shake{animation:shk .42s}@keyframes shk{0%,100%{translate:0}20%,60%{translate:-7px}40%,80%{translate:7px}}
+/* <!-- v3intro start --> the course intro styles are in v3intro/v3intro.css <!-- v3intro end --> */
+</style></head>
+<body>
+<!-- v3kit start: the v3 shell on HOME (owner of this block: the KIT track; the course intro #intro is not touched here) -->
+<link rel="stylesheet" href="../_v3/kit/v3kit.css">
+<style>
+/* 1920 x 1080 coordinates: the kit's 1600 x 900 shell is scaled 1.2 (rail 252, title bar 62, Back/Next at 271, 1003) */
+#top,#strip,#side{display:none!important}
+#ui{background:#e9ecef}
+#grid,#bot{--amb:#1c7ed6;--navy:#12355b;--card:#1c7ed6}
+#v3band{position:absolute;left:252px;top:62px;width:1668px;height:88px;background:#0f4a80;border-bottom:3px solid #2a9df4;display:flex;align-items:center;justify-content:center;color:#fff;font:700 34px Inter,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.01em;z-index:1}
+#grid{left:276px;top:176px;width:1620px;height:800px;gap:22px}
+.cd{border-radius:6px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12);outline:3px solid transparent;outline-offset:-3px}
+.cd:hover,.cd.kb{transform:none;box-shadow:0 6px 18px rgba(0,0,0,.18);outline-color:#1c7ed6}
+.cd .th{height:76%;inset:0 0 auto 0}
+.cd:hover .th,.cd.kb .th{transform:none}
+.cd .bt{top:76%;padding:0 18px 0 66px;display:flex;align-items:center;background:#fff;color:#1f2933;pointer-events:none}
+.cd .bt h3{font-size:22px;font-weight:600;color:#1f2933}.cd .bt p,.cd .fin,.cd .go2,.cd .pb{display:none}
+.cd .num{z-index:2;left:18px;top:auto;bottom:calc(24% / 2 - 17px);width:34px;height:34px;border-radius:4px;background:#12355b;font-size:17px;font-weight:700;box-shadow:none}
+.cd .st{display:none}.cd .st.dn{display:flex;left:auto;right:16px;top:auto;bottom:calc(24% / 2 - 17px);width:34px;height:34px;padding:0;justify-content:center;font-size:0;border-radius:50%;background:#2f9e44;box-shadow:none}
+.cd .st.dn svg{width:20px;height:20px}.cd .st .stars{display:none}
+.cd.nx::after{content:"";position:absolute;inset:0;border:3px solid #1c7ed6;border-radius:6px;pointer-events:none;z-index:3}.cd.final{outline-color:transparent}
+#sign{left:0;top:852px;width:252px;height:228px;border-radius:0;box-shadow:none;z-index:7;border-top:1px solid #3a3a3a}
+#signv canvas{width:100%!important;height:100%!important;object-fit:contain}
+#bot{left:780px;top:1003px;width:1100px;height:53px}
+#cap{height:53px;justify-content:center;text-align:center;border-radius:4px;background:rgba(24,24,24,.8);font-size:18px}
+#v3bar .ib{width:40px;height:40px;border-radius:4px;background:transparent;color:#fff;box-shadow:none}
+#v3bar .ib:hover{background:rgba(255,255,255,.08)}#v3bar .ib svg{width:22px;height:22px}#v3bar .ib b{font-size:13px}#v3bar .ib.off{opacity:.4}
+</style>
+<!-- v3kit end -->
+<div id="ui">
+  <div id="top"><div class="ttl">BASIC REINFORCED CONCRETE DESIGN</div><div class="sp"></div>
+    <button class="tbtn" id="bIntro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/></svg>COURSE INTRO</button>
+    <button class="tbtn" id="bGuide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M4 21.5v-16"/><path d="M9 8h7M9 12h5"/></svg>HOW IT WORKS</button></div>
+  <div id="strip"><b>THE LOAD PATH</b><div id="path"></div></div>
+  <div id="grid"></div>
+  <div id="side">
+    <div class="pan" id="prog"><svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="#e3e8ee" stroke-width="6"/><circle id="ringF" cx="22" cy="22" r="18" fill="none" stroke="#22C55E" stroke-width="6" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1" transform="rotate(-90 22 22)"/></svg><div><small>LABS DONE</small><b id="progN">0 of 6</b></div></div>
+    <div class="pan" id="pathp"><h4>YOUR PATH</h4><div id="plist"></div><button id="cont"></button></div>
+    <div class="pan" id="how"><h4>EVERY LAB</h4>
+      <div class="hw a"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></i><div><b>Design it</b><span>Change the loads, sizes and bars</span></div></div>
+      <div class="hw"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7 9l5 5 5-5"/><path d="M4 20h16"/></svg></i><div><b>Test it</b><span>Watch the forces and every check</span></div></div>
+      <div class="hw"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></i><div><b>See inside</b><span>The bars, and where it fails</span></div></div>
+      <div class="hw"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.4-.4-2.4z"/></svg></i><div><b>Redesign</b><span>Change a value, test again</span></div></div></div>
+  </div>
+  <div id="sign"><div id="signv"></div><div class="ld" id="signld">Sign language…</div></div>
+  <div id="bot"><div id="cap"></div>
+    <button class="ib" id="bCC" title="Captions on / off"><b>CC</b></button>
+    <button class="ib" id="bSnd" title="Sound on / off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+    <button class="ib" id="bSign" title="Sign language on / off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V6.5a1.5 1.5 0 013 0V12M11 11V4.5a1.5 1.5 0 013 0V12M14 11.5V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6 7s-5-2-6.5-4.5L3 12.5a1.5 1.5 0 012.5-1.6L8 13"/></svg></button></div>
+  <!-- v3intro start -->
+  <div id="intro" hidden></div><link rel="stylesheet" href="v3intro/v3intro.css"><script src="v3intro/calc.js"></script><script src="v3intro/v3intro.js"></script>
+  <!-- v3intro end -->
+  <div class="dim" id="dGuide"><div class="mo" id="guide">
+    <button class="x" data-close="dGuide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="k">HOW IT WORKS</div><h2 id="ggH">Six labs, one load path</h2>
+    <div class="gg" id="gg">
+      <div class="gi"><b><i>1</i>Design it</b><p>Change the loads, spans, sizes, bars and concrete. The forces and checks follow live.</p></div>
+      <div class="gi"><b><i>2</i>Test it</b><p>Press Test to load it. See where it cracks, bends or settles, and why.</p></div>
+      <div class="gi"><b><i>3</i>Redesign</b><p>Change a value and test again. A task is done when every check passes.</p></div>
+      <div class="gi"><b><i>⟲</i>Move the view</b><p>Drag to turn, scroll to zoom, right-drag to slide.</p></div>
+      <div class="gi"><b><i>■</i>Colours</b><p><span style="color:#15803D;font-weight:800">Green</span> safe · <span style="color:#b07800;font-weight:800">amber</span> near the limit · <span style="color:#DC2626;font-weight:800">red</span> failing.</p></div>
+      <div class="gi"><b><i>ƒx</i>Formulas</b><p>The ƒx button shows each design step from the manual, with your numbers.</p></div>
+    </div>
+    <button class="go" data-close="dGuide">GOT IT</button></div></div>
+</div>
+<template id="howO"><h4>EVERY STRUCTURE</h4>
+      <div class="hw a"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7 9l5 5 5-5"/><path d="M4 20h16"/></svg></i><div><b>Load it</b><span>Drag the loads on</span></div></div>
+      <div class="hw"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6l2 5-3 4 2 4"/><path d="M15 6l-1 4 3 3-1 6"/></svg></i><div><b>Watch it fail</b><span>Cracks, sags, sinks</span></div></div>
+      <div class="hw"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></i><div><b>See why</b><span>As built in red, correct in green</span></div></div>
+      <div class="hw"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.4-.4-2.4z"/></svg></i><div><b>Fix and test</b><span>Do it the right way, load again</span></div></div></div></template>
+<template id="ggO">
+      <div class="gi"><b><i>1</i>Load it</b><p>Drag the loads on. Watch the structure as built hold, crack or fail.</p></div>
+      <div class="gi"><b><i>2</i>See why</b><p>As built shows in red, the correct way in green, with one line on why.</p></div>
+      <div class="gi"><b><i>3</i>Fix and test</b><p>Do the right site practice yourself, then load it again. Undo and Redo step one action.</p></div>
+      <div class="gi"><b><i>⟲</i>Move the view</b><p>Drag to turn, scroll to zoom, right-drag to slide.</p></div>
+      <div class="gi"><b><i>■</i>Colours</b><p><span style="color:#15803D;font-weight:800">Green</span> safe · <span style="color:#b07800;font-weight:800">amber</span> near the limit · <span style="color:#DC2626;font-weight:800">red</span> failing.</p></div>
+      <div class="gi"><b><i>ƒx</i>Formulas</b><p>The ƒx button shows the live check, with the manual's formulas.</p></div>
+</template>
+<script src="signlang.bundle.js"></script>
+<script>
+(()=>{
+const SL={player(){try{return window.parent&&window.parent.GetPlayer?window.parent.GetPlayer():null}catch(e){return null}},
+ get(n){const p=this.player();try{return p?p.GetVar(n):null}catch(e){return null}}, set(n,v){const p=this.player();try{p&&p.SetVar(n,v)}catch(e){}}};
+const $=id=>document.getElementById(id); const ui=$('ui');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);ui.style.transform=`scale(${s})`;ui.style.left=((innerWidth-1920*s)/2)+'px';ui.style.top=((innerHeight-1080*s)/2)+'px';}
+fit(); addEventListener('resize',fit);
+const SEGS=[['SLAB','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9h20v4H2z"/></svg>'],
+ ['BEAM','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h18v5H3z"/><path d="M5 13v7M19 13v7"/></svg>'],
+ ['COLUMN','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v18H9z"/></svg>'],
+ ['FOOTING','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3h4v10h-4z"/><path d="M4 13h16v5H4z"/></svg>'],
+ ['SOIL','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7h20"/><path d="M4 11h4M11 11h3M17 11h3M3 15h4M10 15h5M18 15h3M6 19h3M13 19h4"/></svg>']];
+$('path').innerHTML=SEGS.map((s,i)=>`${i?'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>':''}<div class="seg" data-s="${s[0]}">${s[1]}${s[0]}</div>`).join('');
+/* Per slot switch: 1 = that slot's design lab is merged, so its card shows the lab text (and img/s<n>lab.jpg when im:1);
+   0 = the slot still holds its original page, so the card stays original. Flip in the commit that merges the lab. */
+const LAB_ON={1:1,2:1,3:1,4:1,5:1,6:1}, ANY_LAB=Object.values(LAB_ON).some(Boolean);
+/* EVERY LAB panel and How it works dialog: design wording once any lab is merged, the original wording before */
+if(!ANY_LAB){document.querySelector('#prog small')&&(document.querySelector('#prog small').textContent='SIMULATIONS DONE');$('how').innerHTML=$('howO').innerHTML;$('gg').innerHTML=$('ggO').innerHTML;$('ggH').textContent='Six structures, one load path';}
+const SC_ORIG=[
+ {id:1,t:'Rebar cages',d:'A faulty cage fails. Fix it, pour, test it.',segs:['SLAB','BEAM','COLUMN','FOOTING']},
+ {id:2,t:'Pedestrian bridge',d:'Bending, shear and supports, fixed on site.',segs:['BEAM']},
+ {id:3,t:'Slab bay',d:'A thin slab sags. Recast it right, test it.',segs:['SLAB','BEAM']},
+ {id:4,t:'Water tank tower',d:'Slender columns buckle. Tie them, fill again.',segs:['SLAB','COLUMN','FOOTING']},
+ {id:5,t:'Footing in soil',d:'Punching, then the soil. Fix the footing.',segs:['FOOTING','SOIL']},
+ {id:6,t:'Classroom block',d:'A footing settles. Enlarge it, load again.',segs:['SLAB','BEAM','COLUMN','FOOTING','SOIL'],final:true}];
+const SC_LAB=[
+ {id:1,im:1,t:'Loads and reactions',d:'A beam on two supports carries loads. Find the reactions at A and B and check that they balance.',segs:['BEAM']},
+ {id:2,im:1,t:'Floor slab',d:'Choose a one way or two way slab, then its thickness and bars. Check bending and deflection.',segs:['SLAB']},
+ {id:3,im:1,t:'Beam design',d:'Size the beam and its bars. Check bending, shear and deflection.',segs:['BEAM']},
+ {id:4,im:1,t:'Ground floor column',d:'Design the column under the storeys above: size, bars, stirrups and hooks. See it crush, bow or lose its bars.',segs:['COLUMN']},
+ {id:5,im:1,t:'Column footing in soil',d:'Size the pad footing under a column: width, thickness and bars. Check soil pressure, shear and punching.',segs:['FOOTING','SOIL']},
+ {id:6,im:1,t:'Classroom block',d:'Design a three storey classroom block member by member, from the slab down to the footings, then test it.',segs:['SLAB','BEAM','COLUMN','FOOTING','SOIL'],final:true}];
+/* V2-HOME ORDER: the ONE place that sets the learning order (slot ids, first to last). Lab number n = position in
+   ORDER; the slot id stays the card's data-i, its image, its BB_T<slot>_ variables and its BB_Home_GoT<slot>P door.
+   Today: loads first, then the building from the ground up (footing, column, beam, slab), then the whole building
+   (fix/research/v2-order.md). The labs' own Next activity chain must follow the same order (Storyline slide data). */
+const ORDER=[1,5,4,3,2,6];
+const SC=ORDER.map((id,i)=>Object.assign({},LAB_ON[id]?SC_LAB.find(c=>c.id===id):SC_ORIG.find(c=>c.id===id),{n:i+1,final:i===ORDER.length-1}));
+const bySlot=id=>SC.find(c=>c.id===id);
+const inSL=!!SL.player();
+function status(id){/* Storyline (SCORM resumed) state only, never localStorage: a shared PC must not show another trainee's marks */if(!inSL)return {done:false,stars:0,p:0};const done=!!SL.get('BB_T'+id+'_PracticeDone'),pr=+SL.get('BB_T'+id+'_PracticeStep')||0,ex=!!SL.get('BB_T'+id+'_ExploreDone');return {done,stars:done?3:0,p:done?100:(pr>0?Math.min(pr,99):(ex?10:0))};}
+const IC={eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+ flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+ chk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'};
+const stHTML=s=>s.done?`<div class="st dn">${IC.chk}DONE <span class="stars">${'★'.repeat(s.stars)}${'☆'.repeat(3-s.stars)}</span></div>`:s.next?`<div class="st nx">UP NEXT</div>`:s.lk?`<div class="st lk">${IC.lock}LOCKED</div>`:s.p>0?`<div class="st ip">IN PROGRESS</div>`:`<div class="st ns">NOT STARTED</div>`;
+/* V2-08 guided path: a lab opens when it is done or when it is the next one in order (ORDER above; the labs' Next activity chain must
+   follow it); the others stay locked. State is Storyline's only (BB_T<n>_PracticeDone, resumed
+   from suspend_data), so it persists across relaunch and completion reporting is untouched. */
+const ST={}; SC.forEach(c=>{ST[c.id]=status(c.id);});
+const nextId=(SC.find(c=>!ST[c.id].done)||{}).id, nextN=nextId?bySlot(nextId).n:0;
+const openOK=id=>true; /* owner 22 Nov: every lab stays open; ORDER only numbers them and suggests the next one */
+SC.forEach(c=>{ST[c.id].next=c.id===nextId;ST[c.id].lk=!openOK(c.id);});
+const stWord=s=>s.done?'Done.':s.next?'Up next.':s.lk?'Locked.':s.p>0?'In progress.':'Not started.';
+$('grid').innerHTML=SC.map(c=>{const s=ST[c.id];return `<div class="cd ${c.final?'final':''} ${s.lk?'lk':''} ${s.next?'nx':''}" data-i="${c.id}" tabindex="0" aria-label="Lab ${c.n}. ${c.t}. ${c.d} ${stWord(s)}${s.lk?' Opens when every lab before it is done.':''}">
+ <img class="th" src="img/s${c.id}${LAB_ON[c.id]&&c.im?'lab':''}.jpg" alt=""><div class="num">${c.n}</div>${stHTML(s)}
+ <div class="bt">${c.final?`<div class="fin">${IC.flag}FINAL CHALLENGE</div>`:''}<h3>${c.t}</h3><p>${c.d}</p></div><div class="go2" aria-hidden="true">${s.lk?IC.lock:IC.play}</div>
+ <div class="pb"><i style="width:${s.p}%"></i></div></div>`;}).join('');
+const doneN=SC.filter(c=>ST[c.id].done).length; $('progN').textContent=doneN+' of 6'; $('ringF').setAttribute('stroke-dashoffset',113.1*(1-doneN/6));
+$('plist').innerHTML=SC.map(c=>{const s=ST[c.id];return `<button class="pr ${s.done?'dn':s.next?'nx':s.lk?'lk':''}" data-i="${c.id}" aria-label="Lab ${c.n}. ${c.t}. ${stWord(s)}"><span class="pc">${s.done?IC.chk:s.lk?IC.lock:c.n}</span><span class="pt">${c.t}</span><span class="ps">${s.done?'DONE':s.next?'UP NEXT':s.lk?'LOCKED':''}</span></button>`;}).join('');
+if(nextId){$('cont').innerHTML=`${IC.play}${ST[nextId].p>0?'CONTINUE':'START'} LAB ${nextN}`;$('cont').setAttribute('aria-label',`${ST[nextId].p>0?'Continue':'Start'} lab ${nextN}, ${bySlot(nextId).t}`);}
+else{$('cont').innerHTML=`${IC.chk}ALL SIX LABS DONE`;$('cont').classList.add('fin');}
+function go(id){if(inSL){SL.set('BB_Home_GoT'+id+'P',String(Date.now()));return;}const L=window.V3Load&&V3Load.LABS.filter(l=>l.key==='S'+id)[0];location.href=L?'../'+L.obj+'/index.html':'../BD5LP_S'+id+'_Simulation/index.html';} /* standalone (no player): the lab's WebObject next door */
+function note(t){$('cap').textContent=t;if(a){try{a.pause()}catch(e){}}sgn('',t,null);}
+function tryGo(id){if(openOK(id))return go(id);const el=document.querySelector(`.cd[data-i="${id}"]`);if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');}note(`Lab ${bySlot(id).n} is locked. Finish lab ${nextN} first: the labs open in order.`);}
+$('cont').onclick=()=>{if(nextId)go(nextId);};
+document.querySelectorAll('.pr').forEach(el=>{el.onclick=()=>tryGo(+el.dataset.i);});
+document.querySelectorAll('.cd').forEach(el=>{ const id=+el.dataset.i,c=bySlot(id);
+ const on=()=>document.querySelectorAll('.seg').forEach(s=>s.classList.toggle('on',c.segs.includes(s.dataset.s))), off=()=>document.querySelectorAll('.seg').forEach(s=>s.classList.remove('on'));
+ el.addEventListener('mouseenter',on);el.addEventListener('mouseleave',off);el.addEventListener('focus',()=>{el.classList.add('kb');on();});el.addEventListener('blur',()=>{el.classList.remove('kb');off();});
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tryGo(id);}}); el.onclick=()=>tryGo(id); });
+/* Imani: narration + live signing */
+/* s0d03 (guided order) replaces s0d01 "Pick a lab" */
+const W=ANY_LAB?(nextId?'s0d03':'s0d04'):'HOME_WELCOME';
+const N={HOME_WELCOME:"Pick a structure. Load it, watch it fail, see why, then fix it the right way and test it.",s0d01:"Pick a lab. Change the design, press Test and see where it fails. Then redesign it until every check passes.",HOME_GUIDE:"Each simulation follows the load path: slab, beam, column, footing and soil.",s0d02:"Each lab follows the load path, from the loads down to the soil.",s0d04:"All six labs are done. Open any lab again to practise.",s0d03:"Start with the next lab on your path. Change the design, press Test and see where it fails. Then redesign it until every check passes."};
+const CLIPS={HOME_GUIDE:1,HOME_WELCOME:1,s0d01:1,s0d02:1,s0d03:1,s0i01:1,s0i02:1,s0i03:1,s0i04:1,s0i06:1};
+function sgn(k,t,clk){if(!sign)return;if(CLIPS[k])return sign.play(k,t,clk);if(sign.cache)sign.cache['']=null;sign.play('',t,null);}
+let sign=null, snd=true, a=null;
+if(window.SignLang&&!/nosign/.test(location.hash)){ sign=new SignLang.SignBox({base:'sign/',narr:'narr/',size:444}); sign.init().then(()=>{sign.r.setSize(444,344,false);sign.cam.aspect=444/344;sign.cam.updateProjectionMatrix();sign.attach($('signv'));$('signld').style.display='none';}).catch(e=>{$('signld').textContent='sign language: loading failed';}); }
+function say(k){const t=N[k];$('cap').textContent=t; if(a){try{a.pause()}catch(e){}} sgn(k,t,null); if(!snd||!CLIPS[k])return; a=new Audio('narr/'+k+'.mp3'); a.onplaying=()=>{if(sign)sign.play(k,t,()=>a.error?null:a.currentTime);}; a.play().catch(()=>{});}
+const G=ANY_LAB?'s0d02':'HOME_GUIDE';
+$('bGuide').onclick=()=>{$('dGuide').classList.add('show');say(G);};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove('show'));
+$('bCC').onclick=()=>{$('bCC').classList.toggle('off');$('cap').classList.toggle('off');};
+$('bSnd').onclick=()=>{snd=!snd;$('bSnd').classList.toggle('off',!snd);if(!snd&&a)a.pause();};
+$('bSign').onclick=()=>{const h=$('sign').classList.toggle('hide');$('bSign').classList.toggle('off',h);};
+// <!-- v3intro start --> v3 course intro (v3intro/v3intro.js, INTRO track): HOME lends it the voice, captions, signer and the lab 1 door
+if(window.V3Intro){Object.assign(N,V3Intro.lines);V3Intro.keys.forEach(k=>{CLIPS[k]=1;});
+ V3Intro.mount({say,stop:()=>{if(a){try{a.pause()}catch(e){}}},pause:()=>{if(a){try{a.pause()}catch(e){}}},resume:()=>{if(a&&snd&&!a.ended){a.play().catch(()=>{});}},
+  playing:()=>!!(a&&!a.paused&&!a.ended),start:()=>go(ORDER[0]),welcome:()=>say(W)});}
+const introSeen=!(window.V3Intro&&V3Intro.due()); /* plays once per launch: sessionStorage bd5_v3_intro on the top window */
+function openIntro(){if(window.V3Intro)V3Intro.open();}
+if($('bIntro'))$('bIntro').onclick=()=>openIntro();
+// <!-- v3intro end -->
+$('cap').textContent=N[W];
+let welcomed=false; try{welcomed=SL.get('RC_Home_Welcomed')||sessionStorage.getItem('bd5lp_wel');}catch(e){}
+if(!introSeen){ openIntro(); } else if(!welcomed){ setTimeout(()=>{ sgn(W,N[W],null); },1500);
+  const first=()=>{removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);if(welcomed)return;welcomed=true;SL.set('RC_Home_Welcomed',true);try{sessionStorage.setItem('bd5lp_wel','1')}catch(e){}say(W);};
+  addEventListener('pointerdown',first,true); addEventListener('keydown',first,true); if(CLIPS[W]) try{ const t=new Audio('narr/'+W+'.mp3'); t.play().then(()=>{ a=t; welcomed=true; if(sign) sign.play(W,N[W],()=>t.error?null:t.currentTime); }).catch(()=>{}); }catch(e){} }
+window.__H={go,sign:()=>sign,audio:()=>a};window.__home=true;
+})();
+</script>
+<!-- v3kit start: the v3 shell on HOME (rail, title bar, band, Back/Next; rail jumps from a lab open that lab's door) -->
+<script src="../_v3/kit/v3kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  if (!window.V3 || !window.__H) return;
+  var ui = document.getElementById('ui');
+  var band = document.createElement('div'); band.id = 'v3band'; band.textContent = 'Basic reinforced concrete design';
+  ui.appendChild(band);
+  function q(s) { return document.querySelector(s); }
+  var H = V3.home({ host: ui, title: 'Load path lab',
+    go: function (n) { window.__H.go(n); },
+    intro: function () { var b = q('#bIntro'); if (b) b.click(); },
+    introOpen: function () { return !!q('#intro.show'); },
+    introNext: function () { var b = q('#iNext'); if (b) b.click(); },
+    introBack: function () { var b = q('#iBack'); if (b && !b.disabled) b.click(); },
+    introUnit: function (n) { if (window.V3Intro) V3Intro.unit(n); },
+    introUnitNow: function () { try { return V3Intro.parts[V3Intro.beat()].unit; } catch (e) { return null; } },
+    nextLab: function () { var c = q('#grid .cd.nx'); return c ? +c.dataset.i : null; } });
+  ['bCC', 'bSnd', 'bSign'].forEach(function (id) { var b = document.getElementById(id); if (b) H.tools.appendChild(b); }); // the HOME toggles, in the title bar
+  // the title bar pause and the intro's own pause are one: while the intro is open each sets the other
+  var sync = false;
+  V3.pause.onChange(function (f) { if (sync || !window.V3Intro || !V3Intro.active()) return; sync = true;
+    try { if (f && !V3Intro.paused()) V3Intro.pause(); else if (!f && V3Intro.paused()) V3Intro.resume(); } finally { sync = false; } });
+  addEventListener('v3intro:pause', function (e) { if (sync) return; sync = true; try { V3.pause.set(!!(e.detail && e.detail.paused)); } finally { sync = false; } });
+  window.__V3H = H;
+})();
+</script>
+<!-- v3kit end -->
+</body></html>

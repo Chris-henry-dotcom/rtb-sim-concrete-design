@@ -1,0 +1,1 @@
+Footing, column, beam and slab are cast as one. Their bars cross inside every joint.

@@ -1,0 +1,1 @@
+Use Next and Back to move. The fx button shows the formulas.

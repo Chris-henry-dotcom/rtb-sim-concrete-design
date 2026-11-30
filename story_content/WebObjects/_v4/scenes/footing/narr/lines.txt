@@ -1,0 +1,6 @@
+# Isolated footing (v4, Unit 4): Imani voice, one clip per step; captions are the scene's LINES (same words). KEY | spoken text
+s1 | A column alone would sink. The footing spreads its load so the soil can carry it.
+s2 | Widen the footing until the soil pressure is no more than the soil can bear.
+s3 | Too thin and the column punches through. Thicken the footing until the concrete holds.
+s4 | The soil pushes up on the footing. Bars near the bottom take the pull.
+s5 | Too small a footing. The soil shears, slides out sideways and heaves. The building above settles and cracks.

@@ -286,9 +286,12 @@
     labs.sort(function (a, b) { return (b.prio || 0) - (a.prio || 0) || (a.t0 || 0) - (b.t0 || 0); });
     labs.forEach(function (L) {
       var a = U.proj(L.p), ax = a[0], ay = a[1], w = L.el.offsetWidth || 80, h = L.el.offsetHeight || 22;
+      // v3 (owner, known open point): a failure label never sits on its spot and never far from it: a short leader
+      // line always joins it to the exact place (beside the member when there is room near, else on the member)
+      var fail = L.el.classList.contains('bad'), noMem = false;
       function bad(r) {
         if (r.x0 < B.x0 || r.x1 > B.x1 || r.y0 < B.y0 || r.y1 > B.y1) return true;
-        for (var i = 0; i < mem.length; i++) if (hit(r, mem[i], 8)) return true;
+        if (!noMem) for (var i = 0; i < mem.length; i++) if (hit(r, mem[i], 8)) return true;
         for (i = 0; i < placed.length; i++) if (hit(r, placed[i], 4)) return true;
         for (i = 0; i < dom.length; i++) if (hit(r, dom[i], 4)) return true;
         return false;
@@ -296,11 +299,12 @@
       var best = null, prev = memo[L.id];
       function consider(cx, cy, pen) {
         var r = rectAt(cx, cy, w, h); if (bad(r)) return;
+        if (fail && ax > r.x0 - 16 && ax < r.x1 + 16 && ay > r.y0 - 16 && ay < r.y1 + 16) return; // v3: the spot stays clear, the leader shows
         var c = Math.hypot(cx - ax, cy - ay) + (pen || 0);
         if (prev && Math.abs(prev[0] - (cx - ax)) < 1 && Math.abs(prev[1] - (cy - ay)) < 1) c -= 25; // keep a stable choice
         if (!best || c < best.c) best = { cx: cx, cy: cy, c: c, r: r };
       }
-      consider(ax, ay, 0);
+      if (!fail) consider(ax, ay, 0);
       if (!best || best.c > 0) {
         var xs = [];
         mem.concat(placed).forEach(function (m) {
@@ -312,6 +316,14 @@
           xs.forEach(function (x) { consider(x[0], ay + dy, x[1] + Math.abs(dy) * 0.4); });
         }
         mem.forEach(function (m) { consider(ax, m.y0 - 16 - h / 2, 80); consider(ax, m.y1 + 16 + h / 2, 80); });
+      }
+      if (fail && (!best || Math.hypot(best.cx - ax, best.cy - ay) > w / 2 + 120)) { // nothing free near: on the member, close to the spot
+        best = null; noMem = true;
+        for (var j2 = 0; j2 <= 6; j2++) {
+          var dy2 = (j2 % 2 ? 1 : -1) * Math.ceil(j2 / 2) * (h + 8);
+          consider(ax + 46 + w / 2, ay - 34 + dy2, 0); consider(ax - 46 - w / 2, ay - 34 + dy2, 10);
+        }
+        noMem = false;
       }
       if (!best) best = { cx: ax, cy: ay, r: rectAt(ax, ay, w, h), c: 0, forced: true };
       var dx = Math.round(best.cx - ax), dyy = Math.round(best.cy - ay);

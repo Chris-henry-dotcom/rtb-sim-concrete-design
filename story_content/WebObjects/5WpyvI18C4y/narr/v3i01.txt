@@ -1,0 +1,1 @@
+Every load flows down through slab, beam, column and footing into the soil, and the soil pushes back.

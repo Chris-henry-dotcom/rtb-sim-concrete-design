@@ -33,22 +33,35 @@
   var HAGG = 20;             // max aggregate, typical value, to confirm (spacing rule T L3530)
   var HANGER = 12;           // 2 top hanger bars hold the links: detailing, typical value, to confirm
   var DIAS = [12, 16, 20, 25, 32], LDIAS = [6, 8, 10, 12], FCUS = [25, 30, 35, 40], FYS = [250, 460, 500], FYVS = [250, 460];
-  var LIM = { L: [3, 9, 0.25], h: [250, 900, 5], b: [150, 450, 25], cover: [20, 50, 5], gk: [0, 60, 0.5], qk: [0, 40, 0.5], n: [2, 8, 1], sv: [75, 450, 25] };
+  var LIM = { L: [3, 9, 0.25], h: [250, 900, 5], b: [150, 450, 25], cover: [25, 40, 5], gk: [0, 60, 0.5], qk: [0, 40, 0.5], n: [2, 8, 1], sv: [100, 450, 25] };
+  // kit steps per task (fix/research/v2-plan-S3.md section 2) and the failure modes each step adds: a Test in step k
+  // plays only the modes of steps 1 to k; the last step plays every mode and is the only one that emits 'test'
+  var KSTEPS = [
+    [{ id: 'load', t: 'Load', modes: [] }, { id: 'bend', t: 'Bending steel', modes: ['bend', 'detail', 'defl'] }, { id: 'links', t: 'Stirrups', modes: ['shear'] }],
+    [{ id: 'load', t: 'Load', modes: [] }, { id: 'section', t: 'Section', modes: ['crush'] }, { id: 'bend', t: 'Bending steel', modes: ['bend', 'detail', 'defl'] }, { id: 'links', t: 'Stirrups', modes: ['shear'] }]
+  ];
 
-  // ---- voice: new Imani lines (fix/voice/requests-L3.txt). Until a clip is in narr/, the caption and the signer
-  // run from the text and no audio file is requested. Add a key to CLIPS when its mp3 and words.json arrive.
-  var CLIPS = { s3d01: 1, s3d02: 1, s3d03: 1, s3d04: 1, s3d05: 1, s3d06: 1, s3d07: 1, s3d08: 1, s3d09: 1, s3d10: 1 };
+  // ---- voice: Imani lines (fix/voice/requests-L3.txt, v2 lines s3v01..06 from fix/voice/requests.txt). A key in CLIPS
+  // has its mp3 and words.json in narr/; without one, the caption and the signer run from the text alone.
+  var CLIPS = { s3d01: 1, s3d02: 1, s3d03: 1, s3d04: 1, s3d05: 1, s3d06: 1, s3d07: 1, s3d08: 1, s3d09: 1, s3d10: 1, s3v01: 1, s3v02: 1, s3v03: 1, s3v04: 1, s3v05: 1, s3v06: 1 };
   var LINES = {
-    s3d01: 'Task forty three. A simply supported beam, seven metres long, carries twelve kilonewtons per metre dead load and eight imposed. Choose the bottom bars and the links, then press Test.',
-    s3d02: 'It holds. The bottom bars carry the bending, the links carry the shear, and the beam is deep enough for its span.',
-    s3d03: 'Task forty two. A classroom beam spans eight metres. It carries fifteen kilonewtons per metre dead load, ten imposed, and its own weight. Choose the width, the depth, the bars and the links so that every check passes.',
+    s3d01: 'Task forty three. A simply supported beam, seven metres long, carries twelve kilonewtons per metre dead load and eight imposed. Choose the bottom bars and the stirrups, then press Test.',
+    s3d02: 'It holds. The bottom bars carry the bending, the stirrups carry the shear, and the beam is deep enough for its span.',
+    s3d03: 'Task forty two. A classroom beam spans eight metres. It carries fifteen kilonewtons per metre dead load, ten imposed, and its own weight. Choose the width, the depth, the bars and the stirrups so that every check passes.',
     s3d04: 'Well designed. Every check passes for task forty two, and the beam holds.',
     s3d05: 'Too little bottom steel. The bars stretch at mid span and cracks open on the tension face. Add bars or use bigger bars.',
-    s3d06: 'The links are too far apart. Diagonal cracks open near the supports, where the shear is highest. Bring the links closer or use bigger links.',
+    s3d06: 'The stirrups are too far apart. Diagonal cracks open near the supports, where the shear is highest. Bring the stirrups closer or use bigger stirrups.',
     s3d07: 'The beam is too shallow. The concrete at the top crushes at mid span. Make the beam deeper or wider.',
     s3d08: 'The beam is too slender for its span. It sags too much. Make it deeper.',
     s3d09: 'Lab three is done. You designed a beam that carries its load.',
-    s3d10: 'The bars break a detailing rule. Check that they fit in the width, and the minimum and maximum steel.'
+    s3d10: 'The bars break a detailing rule. Check that they fit in the width, and the minimum and maximum steel.',
+    // v2 lines (fix/research/v2-plan-S3.md section 8): not in CLIPS until the clips arrive, so captions and signer run from the text
+    s3v01: 'Task forty three. This beam spans seven metres between two supports. Its size and its loads are given. You choose the bottom bars and the stirrups, then you test it.',
+    s3v02: 'Task forty two. This classroom beam spans eight metres and also carries its own weight. You choose its width and depth first, then the bars and the stirrups.',
+    s3v03: 'Watch the load come on. The beam bends most at mid span, and the shear is largest at the supports.',
+    s3v04: 'There are not enough stirrups. Every beam needs at least the minimum stirrups, or one diagonal crack can open near a support. Use bigger stirrups or bring them closer.',
+    s3v05: 'The stirrups are too weak for this shear. Diagonal cracks open near the supports, where the shear is highest. Use bigger stirrups or bring them closer.',
+    s3v06: 'The stirrups are too far apart. A diagonal crack can pass between two of them near a support. Bring the stirrups closer.'
   };
   function say(key) {
     var text = LINES[key];
@@ -57,12 +70,20 @@
     return U.say('', text);
   }
 
+  // ---- v2 seam (pattern: S4 design.js, fix/BRIEF-v2-cdlab.md section 3): v2look.js, v2fail.js, v2ui.js and v2qa.js
+  // register on window.__S3 (loaded after this file). v2('event', ...) calls every handler; an optional override
+  // V2X.<name> replaces a default (frame, fail). With no v2 file loaded the lab behaves as before.
+  var V2X = {}, V2ON = {};
+  function v2(ev, a, b, c) { if (ev === 'change') hush(); (V2ON[ev] || []).forEach(function (f) { try { f(a, b, c); } catch (e) { console.error('v2 ' + ev, e); } }); }
+
   // ---- state
   var st = { task: 0 };
-  var ui = { raf: 0, busy: false, res: null, ref: null, done: [false, false], eye: false, cmp: false, tested: null };
+  var ui = { raf: 0, busy: false, res: null, ref: null, done: [false, false], eye: false, cmp: false, tested: null, kstep: null, dg: true, last: null };
   function task() { return TASKS[st.task]; }
+  // pattern section 5 (M4): any input or preset change stops the narration and clears its caption
+  function hush() { try { if (U && U.stopSay) U.stopSay(); } catch (e) { /* not ready yet */ } }
   function preset(i, which) {
-    var t = TASKS[i];
+    var t = TASKS[i]; hush();
     st.task = i; st.L = t.L; st.gk = t.gk; st.qk = t.qk; st.sw = t.sw; st.fcu = t.fcu; st.fy = t.fy;
     Object.assign(st, t[which || 'start']);
   }
@@ -99,7 +120,7 @@
       asmin: AsProv >= AsMin - 1e-9, asmax: AsProv <= AsMax + 1e-9
     };
     var res = { s: s, d: d, load: load, w: w, rx: rx, dg: dg, M: M, V: V, fl: fl, man: man, AsProv: AsProv, AsDes: AsDes, sh: sh,
-      df: df, sec: sec, Ec: Ec, delta: delta, spc: spc, clear: clear, AsMin: AsMin, AsMax: AsMax, ok: ok };
+      df: df, sec: sec, Ec: Ec, delta: delta, spc: spc, clear: clear, AsMin: AsMin, AsMax: AsMax, ok: ok, ck: ck };
     res.uT = 100 * fl.As_req_mm2 / AsProv;      // tension steel (As at K' when K > K')
     res.uC = 100 * fl.utilisation;               // compression zone, K / K'
     res.uB = Math.max(res.uT, res.uC);
@@ -108,9 +129,11 @@
     res.modes = [];
     if (!ok.crush) res.modes.push('crush');
     if (ok.crush && !ok.steel) res.modes.push('bend');
-    if (!ok.shearMax || !ok.links || !ok.sv) res.modes.push('shear');
+    // R1: the order of the kit steps and their check lines (Section, Bending steel: steel, span/depth, bars fit; Links),
+    // so the shown cause (modes[0]) is always the first failing line of "What you check"
     if (!ok.defl) res.modes.push('defl');
     if (!ok.fit || !ok.asmin || !ok.asmax) res.modes.push('detail');
+    if (!ok.shearMax || !ok.links || !ok.sv) res.modes.push('shear');
     res.pass = res.modes.length === 0;
     return res;
   }
@@ -165,7 +188,7 @@
     '<div class="g3">' + stepper('b', 'Width b') + stepper('cover', 'Cover') + stepper('fcu', 'f<sub>cu</sub>') + '</div>' +
     '<div class="sec">STEEL</div>' +
     '<div class="g3">' + stepper('n', 'Bottom bars') + stepper('dia', 'Bar size') + stepper('fy', 'f<sub>y</sub>') + '</div>' +
-    '<div class="g3">' + stepper('ld', 'Link size') + stepper('sv', 'Link spacing') + stepper('fyv', 'f<sub>yv</sub>') + '</div>' +
+    '<div class="g3">' + stepper('ld', 'Stirrup size') + stepper('sv', 'Stirrup spacing') + stepper('fyv', 'f<sub>yv</sub>') + '</div>' +
     '<div class="nu" id="dlN" aria-live="polite"></div>' +
     '<div class="ck" id="dlC" aria-live="polite"></div>' +
     '<div class="bs"><button type="button" class="bt" id="dlT">Test: load the beam</button><button type="button" class="bt" id="dlK" aria-pressed="false">Compare</button></div>';
@@ -187,14 +210,15 @@
     if (list) st[key] = list[clamp(list.indexOf(st[key]) + dir, 0, list.length - 1)];
     else { var L = LIM[key]; st[key] = clamp(Math.round((st[key] + dir * L[2]) / L[2]) * L[2], L[0], L[1]); }
     req();
+    v2('change', key, st[key]);
   }
   box.addEventListener('click', function (e) { var b = e.target.closest('button[data-k]'); if (b) bump(b.dataset.k, +b.dataset.d); });
   ['L', 'h'].forEach(function (k) {
     var el = $('#dl_' + k), marking = false;
-    el.addEventListener('input', function () { if (ui.busy) return; if (!marking) { U.mark(); marking = true; } st[k] = +el.value; req(); });
+    el.addEventListener('input', function () { if (ui.busy) return; if (!marking) { U.mark(); marking = true; } st[k] = +el.value; req(); v2('change', k, st[k]); });
     el.addEventListener('change', function () { marking = false; });
   });
-  $('#dlW').addEventListener('change', function () { U.mark(); st.sw = this.checked; req(); });
+  $('#dlW').addEventListener('change', function () { U.mark(); st.sw = this.checked; req(); v2('change', 'sw', st.sw); });
   $('#dlT').addEventListener('click', function () { test(); });
   $('#dlK').addEventListener('click', function () { if (ui.busy) return; ui.cmp = !ui.cmp; req(); U.shot(shot(), 700); });
 
@@ -234,7 +258,8 @@
   function piers(g, L, b, z) {
     [-1, 1].forEach(function (sd) {
       var x = X0 + sd * L / 2, dz = Math.max(0.45, b / 1000 + 0.2);
-      tip(box3(0.3, YS - 0.05, dz, M_PIER, x, (YS - 0.05) / 2, z, g), 'Brick pier: simple support');
+      var pm = V2X.pierMat ? V2X.pierMat() : null; // v3: cast concrete piers from the realism library (v2look.js)
+      tip(box3(pm ? 0.35 : 0.3, YS - 0.05, pm ? dz + 0.05 : dz, pm || M_PIER, x, (YS - 0.05) / 2, z, g), pm ? 'Concrete pier: simple support' : 'Brick pier: simple support');
       tip(box3(0.32, 0.05, dz + 0.02, M_PAD, x, YS - 0.025, z, g), 'Bearing');
     });
   }
@@ -268,7 +293,7 @@
     }
     [-1, 1].forEach(function (sd) {
       var zz = z + sd * (b / 2 - cv - ld - HANGER / 2000);
-      tip(rod(I(x0, yt, zz), I(x1, yt, zz), HANGER / 2000, ms, gi, 8), '2 hanger bars Ø' + HANGER + ': hold the links');
+      tip(rod(I(x0, yt, zz), I(x1, yt, zz), HANGER / 2000, ms, gi, 8), '2 hanger bars Ø' + HANGER + ': hold the stirrups');
     });
     // links: instanced, at the trainee's spacing from the bearing faces
     var bi = b - 2 * cv - ld, hi = h - 2 * cv - ld, geo = linkGeo(bi, hi, Math.max(0.003, ld / 2));
@@ -276,7 +301,7 @@
     for (var x = xa; x <= xb + 1e-6; x += sv) xs.push(x);
     var im = new R.InstancedMesh(geo, ml, xs.length), mt = new R.Matrix4();
     xs.forEach(function (x, k) { mt.makeTranslation(x, YS + h / 2, z); im.setMatrixAt(k, mt); });
-    im.instanceMatrix.needsUpdate = true; tip(im, 'Links Ø' + s.ld + ' at ' + s.sv + ' mm: shear steel'); gi.add(im);
+    im.instanceMatrix.needsUpdate = true; tip(im, 'Stirrups Ø' + s.ld + ' at ' + s.sv + ' mm: shear steel'); gi.add(im);
     return con;
   }
 
@@ -311,12 +336,16 @@
     U.clear(gLd); U.clear(gDg);
     var len = Math.max(0.18, Math.min(0.9, KW * res.w)) * g, n = Math.max(6, Math.round(L / 0.5));
     U.into(gLd, function () {
-      for (var i = 0; i <= n; i++) { var x = X0 - L / 2 + i * L / n; E.Ln(I(x, top + 0.04 + len, Z0), I(x, top + 0.04, Z0), 0xDC2626, 0.02); }
-      E.cn([I(X0 - L / 2, top + 0.04 + len, Z0), I(X0 + L / 2, top + 0.04 + len, Z0)], 0xDC2626, 1);
+      // V2-03: a load is physical, thin dark grey arrows (red reads as failure)
+      for (var i = 0; i <= n; i++) { var x = X0 - L / 2 + i * L / n; E.Ln(I(x, top + 0.04 + len, Z0), I(x, top + 0.04, Z0), 0x37414D, 0.013); }
+      E.cn([I(X0 - L / 2, top + 0.04 + len, Z0), I(X0 + L / 2, top + 0.04 + len, Z0)], 0x37414D, 1);
+      if (!ui.dg) return;
       var rl = Math.max(0.25, Math.min(1.0, KR * res.V)) * g, zf = Z0 + Math.max(0.3, s.b / 2000 + 0.18);
       [-1, 1].forEach(function (sd) { var x = X0 + sd * L / 2; E.Ln(I(x, YS - 0.06 - rl, zf), I(x, YS - 0.06, zf), 0x1E63B8, 0.022); });
     });
-    // BMD below the soffit, SFD above the loads; both in the beam's plane
+    // BMD below the soffit, SFD above the loads; both in the beam's plane. V2-03: Load step (ui.dg) and Test only
+    ['w', 'ra', 'rb', 'mm', 'va', 'vb'].forEach(unlbl); // the values live in the panel's Load step lines
+    if (!ui.dg) { unlbl('bmd'); unlbl('sfd'); return; }
     var xs = res.dg.x_m, Ms = res.dg.M_kNm, Vs = res.dg.V_kN;
     var by = YS - 0.08, sy = top + 0.04 + Math.max(0.18, Math.min(0.9, KW * res.w)) + 0.42;
     var kM = Math.min(KM, 1.25 / Math.max(1, res.M)) * g, kV = Math.min(KV, 0.6 / Math.max(1, res.V)) * g;
@@ -333,21 +362,14 @@
     var pos = [[X0 - L / 2, sy]], neg = [];
     xs.forEach(function (x, i) { var X = X0 - L / 2 + x; if (Vs[i] >= 0) pos.push([X, sy + kV * Vs[i]]); else { if (!neg.length) neg.push([X, sy]); neg.push([X, sy + kV * Vs[i]]); } });
     pos.push([pos[pos.length - 1][0], sy]); neg.push([X0 + L / 2, sy]);
-    fill(pos, 0xE08A00, 0.3); if (neg.length > 2) fill(neg, 0xE08A00, 0.3);
+    fill(pos, 0x52606d, 0.3); if (neg.length > 2) fill(neg, 0x52606d, 0.3); // v3 palette: no amber (SPEC 2)
     U.into(gDg, function () {
-      E.cn(lm, 0x0F2E5A, 1); E.cn(lv, 0x9a5b00, 1);
+      E.cn(lm, 0x0F2E5A, 1); E.cn(lv, 0x37414d, 1);
       E.cn([I(X0 - L / 2, by, Z0), I(X0 + L / 2, by, Z0)], 0x0F2E5A, 1, true);
-      E.cn([I(X0 - L / 2, sy, Z0), I(X0 + L / 2, sy, Z0)], 0x9a5b00, 1, true);
+      E.cn([I(X0 - L / 2, sy, Z0), I(X0 + L / 2, sy, Z0)], 0x37414d, 1, true);
     });
-    var zf2 = Z0 + Math.max(0.3, s.b / 2000 + 0.18);
-    lbl('w', [X0, top + 0.1 + len, Z0], 'w = ' + fm(res.w, 2) + ' kN/m', 'bad');
-    lbl('ra', [X0 - L / 2, YS - 0.18 - Math.max(0.25, Math.min(1.0, KR * res.V)), zf2], 'R<sub>A</sub> ' + fm(res.rx.RA_kN, 1) + ' kN', 'b');
-    lbl('rb', [X0 + L / 2, YS - 0.18 - Math.max(0.25, Math.min(1.0, KR * res.V)), zf2], 'R<sub>B</sub> ' + fm(res.rx.RB_kN, 1) + ' kN', 'b');
-    lbl('mm', [X0, by - kM * res.M - 0.14, Z0], 'M<sub>max</sub> = wL²/8 = ' + fm(res.M, 1) + ' kNm', 'm');
-    lbl('va', [X0 - L / 2 + 0.35, sy + kV * res.V + 0.14, Z0], 'V ' + fm(res.V, 1) + ' kN', '');
-    lbl('vb', [X0 + L / 2 - 0.35, sy - kV * res.V - 0.14, Z0], 'V −' + fm(res.V, 1) + ' kN', '');
-    lbl('bmd', [X0 - L / 2 - 0.05, by - 0.12, Z0], 'BMD', '');
-    lbl('sfd', [X0 - L / 2 - 0.05, sy + 0.12, Z0], 'SFD', '');
+    lbl('bmd', [X0 - L / 2 - 0.45, by - 0.1, Z0], 'Bending moment', 'q');
+    lbl('sfd', [X0 - L / 2 - 0.45, sy + 0.1, Z0], 'Shear force', 'q');
   }
   var LBL = {};
   function lbl(id, p, html, cls) { LBL[id] = 1; U.label('l3' + id, p, html, (cls || '') + ' keep', 3); }
@@ -472,23 +494,26 @@
       return [s.formula, s.label + ' (' + s.ref + ')' + chip(s.chip || 'manual', s.note), fv(s), cls && cls[s.id] || ''];
     });
   }
-  function okc(b) { return b ? 'ok' : 'bad'; }
+  // R5: a pass or fail colour only after a Test of this very design, and only for the modes that Test covered
+  function scopeNow() { var l = ui.last; return l && l.task === st.task && l.snap === JSON.stringify(st) ? l.scope || [] : []; }
+  function okc(b, m) { return scopeNow().indexOf(m) < 0 ? '' : b ? 'ok' : 'bad'; }
+  function upc(p, m) { return scopeNow().indexOf(m) < 0 ? undefined : p; }
   function sectionSvg(res) {
     var s = res.s, sc = Math.min(120 / s.h, 150 / s.b), w = s.b * sc, hh = s.h * sc, x0 = 70, y0 = 14;
     var cv = s.cover * sc, l = s.ld * sc, r = Math.max(2, s.dia * sc / 2), out = '';
     out += '<rect x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + hh + '" fill="#d5d9de" stroke="#14243a" stroke-width="1"/>';
     out += '<rect x="' + (x0 + cv + l / 2) + '" y="' + (y0 + cv + l / 2) + '" width="' + (w - 2 * cv - l) + '" height="' + (hh - 2 * cv - l) + '" rx="3" fill="none" stroke="#8a6e52" stroke-width="' + Math.max(1.2, l) + '"/>';
     var span = w - 2 * cv - 2 * l - 2 * r, gap = s.n > 1 ? span / (s.n - 1) : 0;
-    for (var i = 0; i < s.n; i++) out += '<circle cx="' + (x0 + cv + l + r + i * gap) + '" cy="' + (y0 + hh - cv - l - r) + '" r="' + r + '" fill="' + (res.ok.steel ? '#3b4a5c' : '#DC2626') + '"/>';
+    for (var i = 0; i < s.n; i++) out += '<circle cx="' + (x0 + cv + l + r + i * gap) + '" cy="' + (y0 + hh - cv - l - r) + '" r="' + r + '" fill="' + (okc(res.ok.steel, 'bend') === 'bad' ? '#DC2626' : '#3b4a5c') + '"/>'; // review r2 H1 (R5): red only after a Test that covered bending
     [0, 1].forEach(function (k) { out += '<circle cx="' + (k ? x0 + w - cv - l - 3 : x0 + cv + l + 3) + '" cy="' + (y0 + cv + l + 3) + '" r="3" fill="#3b4a5c"/>'; });
     var yd = y0 + hh - cv - l - r;
     out += '<line x1="' + (x0 + w + 10) + '" y1="' + y0 + '" x2="' + (x0 + w + 10) + '" y2="' + yd + '" stroke="#0F2E5A"/><text x="' + (x0 + w + 14) + '" y="' + (y0 + (yd - y0) / 2 + 4) + '" font-size="11" fill="#0F2E5A">d ' + fm(res.d, 0) + '</text>';
     out += '<line x1="' + (x0 - 10) + '" y1="' + y0 + '" x2="' + (x0 - 10) + '" y2="' + (y0 + hh) + '" stroke="#5d6b7c"/><text x="' + (x0 - 14) + '" y="' + (y0 + hh / 2 + 4) + '" font-size="11" text-anchor="end" fill="#5d6b7c">h ' + s.h + '</text>';
     out += '<text x="' + (x0 + w / 2) + '" y="' + (y0 + hh + 14) + '" font-size="11" text-anchor="middle" fill="#5d6b7c">b ' + s.b + '</text>';
     out += '<text x="' + (x0 + w + 64) + '" y="' + (y0 + 26) + '" font-size="11" fill="#14243a">' + s.n + ' Ø' + s.dia + ' bottom</text>';
-    out += '<text x="' + (x0 + w + 64) + '" y="' + (y0 + 42) + '" font-size="11" fill="#14243a">links Ø' + s.ld + ' at ' + s.sv + '</text>';
+    out += '<text x="' + (x0 + w + 64) + '" y="' + (y0 + 42) + '" font-size="11" fill="#14243a">stirrups Ø' + s.ld + ' at ' + s.sv + '</text>';
     out += '<text x="' + (x0 + w + 64) + '" y="' + (y0 + 58) + '" font-size="11" fill="#14243a">cover ' + s.cover + ' mm</text>';
-    out += '<text x="' + (x0 + w + 64) + '" y="' + (y0 + 74) + '" font-size="11" fill="#14243a">2 Ø' + HANGER + ' hangers (typical, to confirm)</text>';
+    out += '<text x="' + (x0 + w + 64) + '" y="' + (y0 + 74) + '" font-size="11" fill="#14243a">2 Ø' + HANGER + ' hangers (typical)</text>';
     return '<svg viewBox="0 0 300 156" width="300" height="156" role="img" aria-label="Beam cross section">' + out + '</svg>';
   }
   function formulas(res) {
@@ -498,25 +523,26 @@
     var rM = rowsOf(res.rx.steps, ['Fy', 'RA', 'RB']);
     rM.push(['M = wL²/8', 'Maximum moment at mid-span' + chip('manual'), fm(res.M, 1) + ' kNm', 'hl']);
     rM.push(['V = wL/2', 'Maximum shear at the supports' + chip('manual'), fm(res.V, 1) + ' kN', '']);
-    var rB = [['d = h − c − Ø<sub>link</sub> − Ø/2', s.h + ' − ' + s.cover + ' − ' + s.ld + ' − ' + s.dia / 2 + '' + chip('manual'), fm(res.d, 0) + ' mm', 'hl']]
-      .concat(rowsOf(fl.steps, ['K', 'z', 'zd', 'x', 'k', 'As'], { K: okc(ok.crush), As: 'hl' }));
-    rB.splice(2, 0, ["K ≤ K' = 0.156", (ok.crush ? 'no compression steel needed' : 'too shallow: the top concrete crushes') + '' + chip('manual note', fl.checks[0].note), fm(fl.K, 3), okc(ok.crush)]);
-    rB.push(['A<sub>s,prov</sub> = ' + s.n + ' Ø' + s.dia, 'bars from the table, slightly more than A<sub>s</sub>' + chip('manual'), fm(res.AsProv, 0) + ' mm²', okc(ok.steel)]);
+    var rB = [['d = h − c − Ø<sub>stirrup</sub> − Ø/2', s.h + ' − ' + s.cover + ' − ' + s.ld + ' − ' + s.dia / 2 + '' + chip('manual'), fm(res.d, 0) + ' mm', 'hl']]
+      .concat(rowsOf(fl.steps, ['K', 'z', 'zd', 'x', 'k', 'As'], { K: okc(ok.crush, 'crush'), As: 'hl' }));
+    rB.splice(2, 0, ["K ≤ K' = 0.156", (scopeNow().indexOf('crush') < 0 ? 'the most K without compression steel' : ok.crush ? 'no compression steel needed' : 'too shallow: the top concrete crushes') + '' + chip('manual note', fl.checks[0].note), fm(fl.K, 3), okc(ok.crush, 'crush')]);
+    rB.push(['A<sub>s,prov</sub> = ' + s.n + ' Ø' + s.dia, 'bars from the table, slightly more than A<sub>s</sub>' + chip('manual'), fm(res.AsProv, 0) + ' mm²', okc(ok.steel, 'bend')]);
     rB.push(["manual route: x = 0.87f<sub>y</sub>A<sub>s</sub>/(0.36f<sub>ck</sub>b), z = d(1 − 0.42k)", "the manual's printed steps give A<sub>s</sub> " + (res.man.As_req_mm2 ? fm(res.man.As_req_mm2, 0) + ' mm²' : '·') + ' (OQ-01)' + chip('manual note', 'Shown for comparison. The lab designs with the BS 8110 K route.'), res.man.k !== null && res.man.k !== undefined ? 'k ' + fm(res.man.k, 3) : '·', '']);
-    var rV = rowsOf(sh.steps, ['v', 'vmax', 'vc', 'AsvSv', 'Asvprov', 'vcap', 'svmax', 'crack'], { v: 'hl', vmax: okc(ok.shearMax), Asvprov: okc(ok.links), vcap: okc(ok.links), svmax: okc(ok.sv) });
-    rV.push(['s<sub>v</sub> ≥ 80 mm', 'minimum link spacing, f<sub>yv</sub> ' + s.fyv + ' N/mm²' + chip('typical value, to confirm', 'Task 43 gives no fyv. 250 N/mm² (mild steel links) as in Task 52.'), s.sv + ' mm', okc(s.sv >= 80)]);
-    var rD = rowsOf(df.steps, ['Lbasic', 'fs', 'MF', 'Ld', 'Lallow'], { Ld: okc(ok.defl), Lallow: okc(ok.defl) });
+    var rV = rowsOf(sh.steps, ['v', 'vmax', 'vc', 'AsvSv', 'Asvprov', 'vcap', 'svmax', 'crack'], { v: 'hl', vmax: okc(ok.shearMax, 'shear'), Asvprov: okc(ok.links, 'shear'), vcap: okc(ok.links, 'shear'), svmax: okc(ok.sv, 'shear') });
+    rV.push(['s<sub>v</sub> ≥ 80 mm', 'minimum stirrup spacing, f<sub>yv</sub> ' + s.fyv + ' N/mm²' + chip('typical value, to confirm', 'Task 43 gives no fyv. 250 N/mm² (mild steel stirrups) as in Task 52.'), s.sv + ' mm', okc(s.sv >= 80, 'shear')]);
+    var rD = rowsOf(df.steps, ['Lbasic', 'fs', 'MF', 'Ld', 'Lallow'], { Ld: okc(ok.defl, 'defl'), Lallow: okc(ok.defl, 'defl') });
     rD.push(['δ = 5wL⁴/384EI', 'service load g\u2096 + q\u2096, gross section, E<sub>c</sub> = 20 + 0.2f<sub>cu</sub> = ' + fm(res.Ec / 1000, 0) + ' kN/mm² (OQ-17)' + chip('manual note', 'The manual prints 5WL⁴/384EI; with w per metre it is 5wL⁴/384EI. Ec from BS 8110-2. Information only: the design check is span/depth.'), fm(res.delta, 1) + ' mm', '']);
-    var rS = [['clear gap ≥ max(Ø, h<sub>agg</sub> + 5)', 'bars in one layer, h<sub>agg</sub> ' + HAGG + ' mm' + chip('typical value, to confirm'), fm(res.clear, 0) + ' ≥ ' + fm(res.spc.beamMinClear_mm, 0) + ' mm', okc(ok.fit)],
-      ['A<sub>s,prov</sub> ≥ ' + (s.fy >= 400 ? '0.13' : '0.24') + ' % bh', 'minimum steel (OQ-12)' + chip('BS 8110, to confirm', 'The manual gives no minimum steel. BS 8110 Table 3.25 is used.'), fm(res.AsMin, 0) + ' mm²', okc(ok.asmin)],
-      ['A<sub>s,prov</sub> ≤ 4 % bh', 'maximum steel' + chip('manual'), fm(res.AsMax, 0) + ' mm²', okc(ok.asmax)],
-      ['cover', 'beam, internal 25 to 30, external 30 to 40 mm' + chip('manual'), s.cover + ' mm', '']];
+    var rS = [['clear gap ≥ max(Ø, h<sub>agg</sub> + 5)', 'bars in one layer, h<sub>agg</sub> ' + HAGG + ' mm' + chip('typical value, to confirm'), fm(res.clear, 0) + (okc(ok.fit, 'detail') === '' ? ' vs ' : ok.fit ? ' ≥ ' : ' < ') + fm(res.spc.beamMinClear_mm, 0) + ' mm', okc(ok.fit, 'detail')],
+      ['A<sub>s,prov</sub> ≥ ' + (s.fy >= 400 ? '0.13' : '0.24') + ' % bh', 'minimum steel (OQ-12)' + chip('BS 8110, to confirm', 'The manual gives no minimum steel. BS 8110 Table 3.25 is used.'), fm(res.AsMin, 0) + ' mm²', okc(ok.asmin, 'detail')],
+      ['A<sub>s,prov</sub> ≤ 4 % bh', 'maximum steel' + chip('manual'), fm(res.AsMax, 0) + ' mm²', okc(ok.asmax, 'detail')],
+      ['cover', 'beam, internal 25 to 30, external 30 to 40 mm' + chip('manual'), s.cover + ' mm', ''],
+      ['clear gap ≥ 75 mm', "the manual's beam table also prints 75 mm; not used here" + chip('typical value, to confirm', 'V10-9: expert question. With 75 mm only 2 Ø32 fit in one layer in Task 43.'), fm(res.clear, 0) + ' mm', '']];
     U.fx({ sub: t.name + ' · f<sub>cu</sub> ' + s.fcu + ', f<sub>y</sub> ' + s.fy + ' N/mm² · live values', dg: sectionSvg(res), groups: [
       { h: 'DESIGN LOAD', rows: rL },
       { h: 'REACTIONS, SHEAR AND MOMENT', rows: rM },
-      { h: 'BENDING', p: res.uB, rows: rB },
-      { h: 'SHEAR AND LINKS', p: res.uV, rows: rV },
-      { h: 'DEFLECTION · SPAN / DEPTH', p: res.uD, rows: rD },
+      { h: 'BENDING', p: upc(res.uB, 'bend'), rows: rB },
+      { h: 'SHEAR AND STIRRUPS', p: upc(res.uV, 'shear'), rows: rV },
+      { h: 'DEFLECTION · SPAN / DEPTH', p: upc(res.uD, 'defl'), rows: rD },
       { h: 'DETAILING', rows: rS }] });
   }
 
@@ -525,7 +551,7 @@
     var L = st.L, h = st.h / 1000, z0 = ui.cmp ? ZC - 0.4 : Z0 - 0.5;
     return { box: new R.Box3(I(X0 - L / 2 - 0.6, 1.0, z0), I(X0 + L / 2 + 0.6, YS + h + 1.7, Z0 + 0.6)), dir: [0.1, 0.18, 0.98], fov: 30, focus: [gB, gIn, gLd, gDg, gCue, gCr, gCmp] };
   };
-  function shot() { return shotBox(); }
+  function shot() { return V2X.frame ? V2X.frame() : shotBox(); }
   function setSag(u, L, v) { u.uX0.value = X0 - L / 2; u.uL.value = L; u.uSag.value = v; }
   // Task 43 gives b 275 and d 450 (T L3906): the width is fixed and h follows d = h - cover - link - bar/2
   function lock43() {
@@ -545,27 +571,25 @@
     var eye = ui.eye;
     M_CON.opacity = eye ? 0.2 : 1; M_CON.depthWrite = !eye; M_CON.needsUpdate = true;
     buildBeam(gB, gIn, res, Z0, M_CON, M_STL, M_LNK, eye);
-    if (eye) field(res, gIn, Z0);
-    legend.classList.toggle('show', eye);
+    v2('rebuild', res);
+    legend.classList.remove('show'); // V2-01: no utilisation field or legend (field() stays for the record)
     setSag(SAG, st.L, 0); setSag(SAGC, st.L, 0);
     drawLoads(res, 1);
-    drawCues(res);
+    U.clear(gCue); cue.items = []; cue.on = false; // V2-03: no cues at rest; v2fail.js highlights only what fails
     // compare: a correct design of the same task under the same load, behind the trainee's beam
     U.clear(gCmp); unlbl('c1'); unlbl('c2');
     if (ui.cmp) {
       var rs = Object.assign({}, st, TASKS[st.task].good, { L: st.L, gk: st.gk, qk: st.qk, sw: st.sw, fcu: st.fcu, fy: st.fy });
       var rr = compute(rs); ui.ref = rr;
       buildBeam(gCmp, null, rr, ZC, M_CONC, null, null, false);
-      lbl('c1', [X0 - st.L / 2 + 0.9, YS + rs.h / 1000 + 0.18, ZC], (rr.pass ? 'CORRECT DESIGN ✓ ' : 'REFERENCE ') + rs.b + ' × ' + rs.h + ', ' + rs.n + ' Ø' + rs.dia + ', Ø' + rs.ld + ' at ' + rs.sv, rr.pass ? 'ok' : 'bad');
-      lbl('c2', [X0 + st.L / 2 - 0.9, YS + st.h / 1000 + 0.18, Z0 + st.b / 2000], 'YOUR DESIGN' + (res.pass ? ' ✓' : ' ✕'), res.pass ? 'ok' : 'bad');
+      var yt = ui.last && ui.last.task === st.task && ui.last.snap === JSON.stringify(st), yp = yt && ui.last.pass; // E5 + R1: the last Test of this very design
+      lbl('c1', [X0 - st.L / 4, YS + rs.h / 1000 + 0.12, ZC], 'Correct design ' + rs.b + ' × ' + rs.h + ', ' + rs.n + ' Ø' + rs.dia + ', Ø' + rs.ld + ' at ' + rs.sv, 'ok');
+      lbl('c2', [X0 - st.L / 4, YS - 0.22, Z0 + st.b / 2000], 'Your design' + (!yt ? ', not tested' : yp ? ' ✓' : ' ✕'), !yt ? '' : yp ? 'ok' : 'bad');
     } else ui.ref = null;
     $('#dlK').classList.toggle('on', ui.cmp); $('#dlK').setAttribute('aria-pressed', String(ui.cmp));
-    if (eye) lbl('cv', [X0 - st.L / 2 + 0.9, YS + st.h / 1000 + 0.12, Z0 + st.b / 2000 + 0.05], 'cover ' + st.cover + ' · ' + st.n + ' Ø' + st.dia + ' · links Ø' + st.ld + ' at ' + st.sv, 'b');
-    else unlbl('cv');
+    unlbl('cv'); // V2-03: the section inset shows cover and bars
     unlbl('call'); unlbl('dx');
-    U.gauge([['Bending', 'A<sub>s</sub> ' + fm(res.fl.As_req_mm2, 0) + ' / ' + fm(res.AsProv, 0) + ' mm² · K ' + fm(res.fl.K, 3), res.uB],
-      ['Shear', 'v ' + fm(res.sh.v_MPa, 2) + ' / ' + fm(res.sh.vCap_MPa, 2) + ' N/mm²', res.uV],
-      ['Deflection', 'L/d ' + fm(res.df.actual, 1) + ' / ' + fm(res.df.allowable, 1), res.uD]]);
+    U.gauge(null); // R8: one result line in the panel, not three gauges
     formulas(res);
     // panel
     var t = task();
@@ -580,10 +604,11 @@
     $('#dlv_ld').textContent = 'Ø' + st.ld; $('#dlv_sv').textContent = st.sv + ' mm'; $('#dlv_fyv').textContent = st.fyv;
     $('#dlN').innerHTML = 'w = 1.4G<sub>k</sub> + 1.6Q<sub>k</sub> = ' + fm(res.w, 2) + ' kN/m · M = ' + fm(res.M, 1) + ' kNm · V = ' + fm(res.V, 1) + ' kN<br>A<sub>s</sub> required ' + fm(res.fl.As_req_mm2, 0) + ' mm², provided ' + fm(res.AsProv, 0) + ' mm²';
     var o = res.ok;
-    $('#dlC').innerHTML = [['Bending steel', o.steel], ['K ≤ 0.156', o.crush], ['Shear v ≤ max', o.shearMax], ['Links', o.links && o.sv], ['Span/depth', o.defl], ['Bars fit', o.fit], ['Min and max steel', o.asmin && o.asmax]]
+    $('#dlC').innerHTML = [['Bending steel', o.steel], ['K ≤ 0.156', o.crush], ['Shear v ≤ max', o.shearMax], ['Stirrups', o.links && o.sv], ['Span/depth', o.defl], ['Bars fit', o.fit], ['Min and max steel', o.asmin && o.asmax]]
       .map(function (c) { return '<span class="' + (c[1] ? 'ok' : '') + '">' + (c[1] ? '✓ ' : '✕ ') + c[0] + '</span>'; }).join('');
     U.banner(null); U.why && U.why(null);
     U.dirty = true;
+    v2('draw', res);
     U.emit('design', { pass: res.pass, task: st.task });
   }
 
@@ -591,62 +616,145 @@
   function setBusy(b) { ui.busy = b; U.locked = b; box.querySelectorAll('button,input').forEach(function (x) { x.disabled = b; }); applyLock(); }
   function taskLoads() { var t = task(); if (st.task === 0 && (st.b !== 275 || Math.abs(ui.res.d - 450) > 0.5)) return false; return st.L === t.L && st.gk === t.gk && st.qk === t.qk && st.sw === t.sw && st.fcu === t.fcu && st.fy === t.fy; }
   var CAUSE = {
-    crush: ['Crushing at the top', 'K {K} &gt; 0.156: the section is too shallow, the compression zone at mid-span crushes', 's3d07'],
-    bend: ['Flexural cracks at mid-span', 'A<sub>s,prov</sub> {AP} &lt; A<sub>s</sub> {AR} mm²: the bottom bars yield where M is largest', 's3d05'],
-    shear: ['Diagonal shear cracks', 'v {v} N/mm² near the supports: links {L} cannot carry it', 's3d06'],
-    defl: ['Too much deflection', 'L/d {Ld} &gt; {Lda} allowed: the beam is too slender for its span', 's3d08'],
-    detail: ['Detailing rule broken', 'bars do not fit in one layer, or the steel is below the minimum or above 4 %', 's3d10']
+    crush: ['Crushing at the top', 'K {K} is more than 0.156: the concrete at the top crushes at mid span, because the section is too shallow.', 's3d07'],
+    bend: ['Flexural cracks at mid span', 'A<sub>s,prov</sub> {AP} mm² is less than A<sub>s</sub> {AR} mm²: the bottom bars yield at mid span, where the bending is largest.', 's3d05'],
+    // V10-13: three link failures, three causes (calc.beamShearDesign checks vcap, sv, links)
+    shearW: ['Diagonal shear cracks', 'v {v} N/mm² is more than v<sub>cap</sub> {vcap} N/mm²: the stirrups cannot carry the shear near the supports.', 's3v05'],
+    shearS: ['Stirrups too far apart', 's<sub>v</sub> {sv} mm is more than 0.75d, {svmax} mm: a diagonal crack can pass between two stirrups.', 's3v06'],
+    shearM: ['Too few stirrups', 'A<sub>sv</sub>/s<sub>v</sub> {P} mm²/mm is less than {Q} needed: below the minimum stirrups, a diagonal crack near a support has nothing to hold it.', 's3v04'],
+    defl: ['Too much deflection', 'L/d {Ld} is more than the {Lda} allowed: the beam is too slender for its span.', 's3d08'],
+    detail: ['Detailing rule broken', 'bars out of the rules: the bottom bars do not fit in one layer, or the steel is below the minimum or above 4 %.', 's3d10']
   };
+  // the cause key of a failing mode: shear splits by the first failing link check, in the order vcap, sv, links
+  function causeOf(m, res) {
+    if (m !== 'shear') return m;
+    var ck = res.ck || {};
+    return ck.vcap === false || ck.vmax === false ? 'shearW' : ck.sv === false || !res.ok.sv ? 'shearS' : 'shearM';
+  }
+  // R2: the why card holds the cause chain step by step and the rule; it repeats no narration sentence (the caption is
+  // the spoken line). Step 3 is v2fail's one sentence (last().sentence) when v2fail.js is loaded.
+  function chainOf(ck, res, line) {
+    var s = res.s, sh = res.sh, lk = sh.links || {}, g = function (v, dp) { return fm(v, dp || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); };
+    var mV = 'The shear is largest at the supports: V = wL/2 = ' + fm(res.V, 1) + ' kN.';
+    var C3 = {
+      crush: ['The moment at mid span is M = wL²/8 = ' + fm(res.M, 1) + ' kNm, and it squeezes the concrete at the top of the beam.',
+        'For b ' + s.b + ' mm and d ' + fm(res.d, 0) + ' mm, K = M/(bd²f<sub>cu</sub>) = ' + fm(res.fl.K, 3) + ', more than 0.156.',
+        "K ≤ K' = 0.156, K = M / (b d² f<sub>cu</sub>)"],
+      bend: ['The moment at mid span is M = wL²/8 = ' + fm(res.M, 1) + ' kNm.',
+        'This moment needs A<sub>s</sub> ' + g(res.fl.As_req_mm2) + ' mm² of bottom steel, and ' + s.n + ' Ø' + s.dia + ' give only ' + g(res.AsProv) + ' mm².',
+        'A<sub>s,prov</sub> ≥ A<sub>s</sub> = M / (0.87 f<sub>y</sub> z)'],
+      shearW: [mV, sh.v_MPa > sh.vmax_MPa ? 'Its stress v = V/(bd) = ' + fm(sh.v_MPa, 2) + ' N/mm² is more than v<sub>max</sub> ' + fm(sh.vmax_MPa, 2) + ' N/mm² for this section.'
+        : 'Its stress v = V/(bd) = ' + fm(sh.v_MPa, 2) + ' N/mm², and the concrete with Ø' + s.ld + ' stirrups at ' + s.sv + ' mm carries only ' + fm(sh.vCap_MPa, 2) + ' N/mm².',
+        sh.v_MPa > sh.vmax_MPa ? 'v ≤ v<sub>max</sub> = min(0.8√f<sub>cu</sub>, 5) N/mm²' : 'v ≤ v<sub>c</sub> + 0.87 f<sub>yv</sub> A<sub>sv</sub> / (b s<sub>v</sub>)'],
+      shearS: [mV, 'The stirrups are ' + s.sv + ' mm apart, and the most allowed is 0.75d = ' + fm(sh.svMax_mm, 0) + ' mm.', 's<sub>v</sub> ≤ 0.75d'],
+      shearM: ['Each stirrup crossing a diagonal crack holds it together, so every beam needs a least amount of stirrups.',
+        'Ø' + s.ld + ' stirrups at ' + s.sv + ' mm give A<sub>sv</sub>/s<sub>v</sub> ' + fm(lk.AsvSv_prov, 3) + ' mm² per mm, and ' + fm(sh.AsvSv_req, 3) + ' is needed.',
+        sh.zone === 'design' ? 'A<sub>sv</sub>/s<sub>v</sub> ≥ b(v − v<sub>c</sub>) / (0.87 f<sub>yv</sub>)' : 'A<sub>sv</sub>/s<sub>v</sub> ≥ 0.4b / (0.87 f<sub>yv</sub>)'],
+      defl: ['The span is ' + fm(s.L, 2) + ' m and d is ' + fm(res.d, 0) + ' mm, so L/d = ' + fm(res.df.actual, 1) + '.',
+        'A simply supported beam with this steel may have L/d up to ' + fm(res.df.allowable, 1) + '.',
+        'L/d ≤ 20 × modification factor for the tension steel'],
+      detail: !res.ok.fit ? [s.n + ' Ø' + s.dia + ' bars sit in one layer across b ' + s.b + ' mm, inside the cover ' + s.cover + ' mm and Ø' + s.ld + ' stirrups.',
+        'The concrete and its stones must flow between the bars to grip them, so the clear gap must be at least the bar size or the stone size plus 5 mm.',
+        'gap = (b − 2c − 2Ø<sub>stirrup</sub> − nØ) / (n − 1) ≥ max(Ø, h<sub>agg</sub> + 5)']
+        : !res.ok.asmin ? [s.n + ' Ø' + s.dia + ' give ' + g(res.AsProv) + ' mm² of bottom steel.', 'The least for b ' + s.b + ' and h ' + s.h + ' mm is ' + g(res.AsMin) + ' mm².',
+          'A<sub>s,prov</sub> ≥ ' + (s.fy >= 400 ? '0.13' : '0.24') + ' % bh']
+          : [s.n + ' Ø' + s.dia + ' give ' + g(res.AsProv) + ' mm² of bottom steel.', 'The most for b ' + s.b + ' and h ' + s.h + ' mm is ' + g(res.AsMax) + ' mm², 4 % of the section.',
+            'A<sub>s,prov</sub> ≤ 4 % bh']
+    };
+    var c = C3[ck] || ['', '', ''];
+    return { steps: [c[0], c[1], line].filter(Boolean), rule: 'Rule: ' + c[2] };
+  }
+  function whySteps(steps) { // the numbered chain, after the rule line of the why card
+    var w = document.getElementById('why'); if (!w || !steps.length) return;
+    var ol = document.createElement('ol'); ol.className = 'chain';
+    steps.forEach(function (t) { var li = document.createElement('li'); li.innerHTML = t; ol.appendChild(li); });
+    var at = w.querySelector('.eq'); if (at && at.nextSibling) w.insertBefore(ol, at.nextSibling); else w.appendChild(ol);
+  }
   function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function fillT(s, res) {
-    return s.replace('{K}', fm(res.fl.K, 3)).replace('{AP}', fm(res.AsProv, 0)).replace('{AR}', fm(res.fl.As_req_mm2, 0)).replace('{v}', fm(res.sh.v_MPa, 2))
-      .replace('{L}', 'Ø' + res.s.ld + ' at ' + res.s.sv + ' mm' + (!res.ok.sv ? ' (more than 0.75d)' : !res.ok.shearMax ? ' (v above the upper limit: make the section bigger)' : ''))
+    var sh = res.sh, lk = sh.links || {};
+    return s.replace('{K}', fm(res.fl.K, 3)).replace('{AP}', fm(res.AsProv, 0)).replace('{AR}', fm(res.fl.As_req_mm2, 0)).replace('{v}', fm(sh.v_MPa, 2))
+      .replace('{vcap}', fm(sh.vCap_MPa, 2)).replace('{sv}', res.s.sv).replace('{svmax}', fm(sh.svMax_mm, 0))
+      .replace('{P}', fm(lk.AsvSv_prov, 3)).replace('{Q}', fm(sh.AsvSv_req, 3))
       .replace('{Ld}', fm(res.df.actual, 1)).replace('{Lda}', fm(res.df.allowable, 1));
   }
+  // kit step filter (E5): ui.kstep is the kit step index set by v2ui.js; null (no v2ui) = the last step
+  function isLast() { return ui.kstep === null || ui.kstep === undefined || ui.kstep >= KSTEPS[st.task].length - 1; }
+  function allowed() { var a = [], ks = KSTEPS[st.task]; for (var i = 0; i <= Math.min(ui.kstep, ks.length - 1); i++) a = a.concat(ks[i].modes); return a; }
+  function stepModes(res) { if (isLast()) return res.modes.slice(); var a = allowed(); return res.modes.filter(function (m) { return a.indexOf(m) >= 0; }); }
+  function callAt(m0, res, sagEnd) {
+    var s = res.s, L = s.L, h = s.h / 1000;
+    return m0 === 'shear' ? [X0 - L / 2 + 0.6 + 1.3 * res.d / 1000, YS - 0.3, Z0 + s.b / 2000 + 0.1] : m0 === 'crush' ? [X0 + L * 0.2, YS + h + 0.12, Z0 + s.b / 2000] : m0 === 'detail' ? [X0 + L / 2 - 0.8, YS + h + 0.3, Z0] : [X0, YS - sagEnd * 0.8 - 0.12, Z0 + s.b / 2000 + 0.2];
+  }
+  function toEye() { if (!ui.eye) { ui.eye = true; draw(); U.toolOn('eye', true); } return ui.res; }
   async function test() {
     if (ui.busy) return;
     if (ui.raf) { cancelAnimationFrame(ui.raf); ui.raf = 0; draw(); }
-    var res = ui.res, s = res.s, L = s.L, h = s.h / 1000, modes = res.modes, snap0 = JSON.stringify(st);
+    var res = ui.res, s = res.s, L = s.L, h = s.h / 1000, snap0 = JSON.stringify(st);
+    var last = isLast(), modes = stepModes(res), pass = modes.length === 0, failed = !pass;
     setBusy(true);
+    v2('testStart', res, modes);
     try {
       U.banner(null); unlbl('call');
       await U.wait(150); // keep the trainee's camera (a reframe here hid the right support)
       U.sfx('thud', 0.5);
       // 1. the load comes on: arrows, reactions, BMD and SFD grow
+      var dg0 = ui.dg; ui.dg = true;
       await U.anim(900, function (t) { drawLoads(res, 0.05 + 0.95 * t); });
+      ui.dg = dg0; drawLoads(res, 1);
       // 2. the consequence, at the place where it happens
       var SAGVIS = 0.04, ex = Math.round(SAGVIS * 1000 / Math.max(0.1, res.delta));  // stated exaggeration
       var sagEnd = modes.indexOf('defl') >= 0 || modes.indexOf('bend') >= 0 || modes.indexOf('crush') >= 0 ? 0.16 + 0.06 * Math.min(2, res.uD / 100) : SAGVIS;
-      var show = modes.filter(function (m) { return m !== 'detail'; });
-      if (show.length && (show.indexOf('shear') >= 0 || show.indexOf('bend') >= 0)) { if (!ui.eye) { ui.eye = true; draw(); U.toolOn('eye', true); res = ui.res; } }
-      if (show.length) U.sfx('creak');
-      await U.anim(1400, function (t) {
-        var e = t * t * (3 - 2 * t);
-        setSag(SAG, L, sagEnd * e); if (ui.cmp) setSag(SAGC, L, SAGVIS * e);
-        if (show.length) { cracks(res, show, e, gCr, M_CRK, Z0); if (show.indexOf('crush') >= 0) crushBits(res, e); }
-        if (t > 0.45 && !ui._cr && show.length) { ui._cr = 1; U.sfx('crack'); }
-      });
-      ui._cr = 0;
+      var m0 = modes[0], ck0 = failed ? causeOf(m0, res) : null, c = failed ? CAUSE[ck0] : null;
+      var ctx = { cause: ck0, mode: m0, title: c && c[0], eq: c && fillT(c[1], res).split(':')[0], line: c && cap1(fillT(c[1], res).split(':').slice(1).join(':').trim()),
+        clip: c && c[2], say: say, toEye: toEye, sagEnd: sagEnd, at: failed ? callAt(m0, res, sagEnd) : null,
+        callout: function (at, text) { lbl('call', at || callAt(m0, res, sagEnd), text || c[0], 'bad'); } };
+      if (failed && V2X.fail) {
+        ctx.v2 = await V2X.fail(res, modes, ctx) || {}; // v2fail.js draws the failure event (V2-02)
+      } else {
+        var show = [m0].filter(function (m) { return m && m !== 'detail'; }); // R8: the first cause only
+        if (show.length && (show[0] === 'shear' || show[0] === 'bend')) { toEye(); res = ui.res; }
+        if (show.length) U.sfx('creak');
+        await U.anim(1400, function (t) {
+          var e = t * t * (3 - 2 * t);
+          setSag(SAG, L, sagEnd * e); if (ui.cmp) setSag(SAGC, L, SAGVIS * e);
+          if (show.length) { cracks(res, show, e, gCr, M_CRK, Z0); if (show[0] === 'crush') crushBits(res, e); }
+          if (t > 0.45 && !ui._cr && show.length) { ui._cr = 1; U.sfx('crack'); }
+        });
+        ui._cr = 0;
+      }
       ui.tested = res;
-      var exTxt = sagEnd === SAGVIS ? 'deflected shape ×' + ex + ' (δ ' + fm(res.delta, 1) + ' mm, gross section)' : 'deflected shape exaggerated, not to scale';
-      lbl('dx', [X0 + L * 0.27, YS - 0.1 - sagEnd * 0.75, Z0 + s.b / 2000 + 0.25], exTxt, '');
+      if (!(ctx.v2 && ctx.v2.dx)) {
+        var exTxt = sagEnd === SAGVIS ? 'drawn exaggerated ×' + ex + ', δ ' + fm(res.delta, 1) + ' mm' : 'drawn exaggerated, not to scale';
+        lbl('dx', [X0 + L * 0.27, YS - 0.1 - sagEnd * 0.75, Z0 + s.b / 2000 + 0.25], exTxt, 'sm');
+      }
       var cur = compute(); // nothing may have changed during the animation: count only a design that still passes the givens
       var same = cur.pass === res.pass && JSON.stringify(st) === snap0;
-      if (!res.pass) {
-        var m0 = modes[0], c = CAUSE[m0];
-        var at = m0 === 'shear' ? [X0 - L / 2 + 0.6 + 1.3 * res.d / 1000, YS + 0.55 * h, Z0 + s.b / 2000 + 0.1] : m0 === 'crush' ? [X0 + L * 0.2, YS + h + 0.12, Z0 + s.b / 2000] : m0 === 'detail' ? [X0 + L / 2 - 0.8, YS + h + 0.3, Z0] : [X0, YS - sagEnd * 0.8 - 0.12, Z0 + s.b / 2000 + 0.2];
-        if (m0 !== 'detail') U.impact([at[0], m0 === 'crush' ? YS + h : YS + 0.05, Z0 + s.b / 2000], { sfx: 'fail', size: 0.6 });
-        lbl('call', at, c[0], 'bad');
-        U.banner({ t: c[0].toUpperCase(), b: modes.length > 1 ? 'also: ' + modes.slice(1).map(function (m) { return CAUSE[m][0].toLowerCase(); }).join(', ') : fillT(c[1], res).split(':')[0] });
-        U.why && U.why({ k: 'WHY IT HAPPENED', t: c[0], eq: fillT(c[1], res).split(':')[0], line: cap1(fillT(c[1], res).split(':').slice(1).join(':').trim()), tag: m0 === 'defl' || m0 === 'shear' ? 'BS 8110, to confirm' : 'manual' });
-        say(c[2]);
+      ui.last = { pass: pass, modes: modes, cause: ck0, last: last, task: st.task, kstep: ui.kstep, snap: snap0,
+        scope: last ? ['crush', 'bend', 'defl', 'detail', 'shear'] : allowed() }; // R1, R5: what this Test covered
+      formulas(res); // the formulas card shows pass and fail only now, for this design and these modes
+      if (failed) {
+        if (!(ctx.v2 && ctx.v2.callout)) {
+          if (m0 !== 'detail') U.impact([ctx.at[0], m0 === 'crush' ? YS + h : YS + 0.05, Z0 + s.b / 2000], { sfx: 'fail', size: 0.6 });
+          lbl('call', ctx.at, c[0], 'bad');
+        }
+        U.banner({ t: c[0].toUpperCase() }); // R2: the banner names the failure only; the numbers are in the why card
+        var ch = chainOf(ck0, res, ctx.line);
+        U.why && U.why({ k: 'WHY IT HAPPENED', t: c[0], eq: ch.rule, tag: m0 === 'defl' || m0 === 'shear' ? 'BS 8110, to confirm' : m0 === 'detail' ? 'manual and BS 8110, to confirm' : 'manual' });
+        whySteps(ch.steps);
+        if (!(ctx.v2 && ctx.v2.said)) say(c[2]);
+      } else if (!last) {
+        U.sfx('ok');
+        var nx = KSTEPS[st.task][ui.kstep + 1];
+        U.banner({ ok: true, hold: true, t: 'STEP PASSES', b: 'This step passes. Next: ' + (nx && nx.id === 'bend' ? 'the bottom bars.' : 'the stirrups.') });
       } else {
         U.sfx('ok');
         var tk = task();
-        if (taskLoads()) U.banner({ ok: true, hold: true, t: 'HOLDS', b: 'bending ' + fm(res.uB, 0) + ' % · shear ' + fm(res.uV, 0) + ' % · span/depth ' + fm(res.uD, 0) + ' %' });
-        else U.banner({ hold: true, t: 'HOLDS, NOT FOR THIS TASK', b: tk.name + ': ' + tk.L + ' m, g\u2096 ' + tk.gk + ', q\u2096 ' + tk.qk + ' kN/m' + (tk.sw ? ' + self-weight' : '') + ', f<sub>cu</sub> ' + tk.fcu + ', f<sub>y</sub> ' + tk.fy });
-        U.emit('test', { stood: true, task: st.task, loads: same && cur.pass && taskLoads() });
+        if (taskLoads()) U.banner({ ok: true, hold: true, t: 'HOLDS', b: 'Every check passes.' });
+        else U.banner({ hold: true, t: 'HOLDS, NOT FOR THIS TASK', b: tk.name + ': ' + tk.L + ' m, gₖ ' + tk.gk + ', qₖ ' + tk.qk + ' kN/m' + (tk.sw ? ' + self-weight' : '') + ', f<sub>cu</sub> ' + tk.fcu + ', f<sub>y</sub> ' + tk.fy });
+        U.emit('test', { stood: true, task: st.task, loads: same && cur.pass && res.pass && taskLoads() });
       }
+      v2('testEnd', res, failed, modes);
       await U.wait(500);
     } finally { setBusy(false); }
   }
@@ -660,19 +768,72 @@
   try { window.__eng.sim.narr.S3_DONE = LINES.s3d09; } catch (e) {}
   var tt = $('#ttlT'); if (tt) tt.textContent = 'Beam design';
 
+  /* ---- window.__S3: the v2 export (seam contract, scratchpad SHARED-V2-S3.md; S4 pattern window.__S4). Every v2 file
+     (v2look.js B, v2fail.js C, v2ui.js and v2qa.js A) uses only window.__S3 and window.__eng.
+     Engine and data: E (= __eng), U (= E.lab), R (three.js), I (vector), C (RCcalc), st (design state), ui (lab ui
+       state: busy, res, eye, cmp, dg = Load step diagrams on, kstep = kit step index set by v2ui.js, null = last step,
+       last = {pass, modes, cause, last, task, kstep} of the last Test), tasks, LIM, DIAS, LDIAS, KSTEPS (kit steps and
+       the modes each adds), CAUSE (title, eq:line, clip per cause key), causeOf(mode, res) -> crush|bend|shearW|
+       shearS|shearM|defl|detail, fillT(text, res), lines (LINES).
+     Events, on(ev, f): 'rebuild' (res) after the beam is built in draw(); 'draw' (res) end of draw(); 'change' (key,
+       value) in every input handler; 'enter' (taskIndex) at each engine step enter; 'testStart' (res, modes) and
+       'testEnd' (res, failed, modes) in test(), modes = the step filtered list (modes[0] is the shown cause).
+     Overrides on X (= V2X):
+       X.fail(res, modes, ctx) async, awaited: replaces the old sag and crack animation when the step filtered Test
+         fails. ctx = {cause, mode, title, eq, line, clip, say, toEye, sagEnd, at, callout(at?, text?)}. It may return
+         {callout: true} (it placed the callout and impact itself), {said: true} (it spoke the clip), {dx: true} (it
+         placed the exaggeration note). After it design.js shows the banner and the why card.
+       X.frame() -> shot box {box, dir, fov, focus} for the camera (default shotBox()).
+       X.intro truthy: v2ui.js shows the intro card, so design.js does not speak s3d01 or s3d03 at step enter.
+     Scene: groups {gB beam, gIn bars and links (See inside), gLd loads, gDg BMD and SFD, gCue cues, gCr cracks, gCmp
+       compare beam, spall}, mats {M_CON, M_STL, M_LNK, M_CRK, M_CONC, M_CRKC, M_PIER, M_PAD} (every beam material has
+       the sag shader: chain onBeforeCompile, never replace it), sagMat(m, u), SAG, SAGC, setSag(u, L, v), cracks(res,
+       modes, t, g, mat, z), crushBits(res, t), drawLoads(res, grow), rod(a, b, r, mat, g, seg), lbl(id, p, html, cls),
+       unlbl(id), sectionSvg(res), X0, Z0, ZC, YS (soffit level, m), HANGER, beam() -> {L, b, h, d, x0, x1, y0, y1, z}
+       in metres, barPos(s) -> z of each bottom bar (m, beam frame) and y of the bar centre, eye(on) toggles See inside.
+     Actions: compute(s), preset(i, 'start'|'good'), draw(), req(), test(), say(key), bump(key, dir), shot(),
+       setv(key, value) (undo mark, lock43, redraw, 'change' event: the v2 panel's input path), fire(ev, ...) emits a v2 event.
+     v2 files add their own API on __S3: S3.v2ui (v2ui.js), S3.v2look / S3.v2fail (B, C: suggested names). */
+  function beam() { var L = st.L, h = st.h / 1000, b = st.b / 1000; return { L: L, b: b, h: h, d: (ui.res ? ui.res.d : st.h - st.cover - st.ld - st.dia / 2) / 1000, x0: X0 - L / 2, x1: X0 + L / 2, y0: YS, y1: YS + h, z: Z0 }; }
+  function barPos(s) {
+    s = s || st; var b = s.b / 1000, cv = s.cover / 1000, ld = s.ld / 1000, phi = s.dia / 1000, out = [];
+    var zs = s.n > 1 ? (b - 2 * cv - 2 * ld - phi) / (s.n - 1) : 0;
+    for (var i = 0; i < s.n; i++) out.push({ z: Z0 - (b - 2 * cv - 2 * ld - phi) / 2 + i * zs, y: YS + cv + ld + phi / 2, r: phi / 2 });
+    return out;
+  }
+  window.__S3 = { E: E, U: U, R: R, I: I, C: C, st: st, ui: ui, tasks: TASKS, LIM: LIM, DIAS: DIAS, LDIAS: LDIAS, KSTEPS: KSTEPS,
+    CAUSE: CAUSE, causeOf: causeOf, fillT: fillT, X: V2X, on: function (ev, f) { (V2ON[ev] = V2ON[ev] || []).push(f); },
+    compute: compute, preset: preset, draw: function () { draw(); }, req: function () { req(); }, test: function () { return test(); },
+    say: say, lines: LINES, bump: bump, shot: shot, fire: function (ev, a, b, c) { v2(ev, a, b, c); },
+    setv: function (key, v) { if (ui.busy || st[key] === v) return false; U.mark(); st[key] = v; lock43(); req(); v2('change', key, v); return true; },
+    groups: { gB: gB, gIn: gIn, gLd: gLd, gDg: gDg, gCue: gCue, gCr: gCr, gCmp: gCmp, spall: spall },
+    mats: { M_CON: M_CON, M_STL: M_STL, M_LNK: M_LNK, M_CRK: M_CRK, M_CONC: M_CONC, M_CRKC: M_CRKC, M_PIER: M_PIER, M_PAD: M_PAD },
+    sagMat: sagMat, SAG: SAG, SAGC: SAGC, setSag: setSag, cracks: cracks, crushBits: crushBits, drawLoads: drawLoads, rod: rod,
+    lbl: lbl, unlbl: unlbl, sectionSvg: sectionSvg, X0: X0, Z0: Z0, ZC: ZC, YS: YS, HANGER: HANGER, beam: beam, barPos: barPos,
+    eye: function (on) { if (on === undefined || !!on !== ui.eye) { ui.eye = !ui.eye; U.toolOn('eye', ui.eye); req(); U.emit('eye'); } },
+    // pattern section 2 names (S4 __S4): M and MAT = the materials, member() = col() = the beam box, cmp() = Compare on,
+    // frame(ms) = the lab's camera move, task() = the task data, givenOk() = the design keeps the task's givens,
+    // tested() = the last Test is of this very design (R1, R5)
+    M: null, MAT: null, member: beam, col: beam, cmp: function () { return ui.cmp; }, frame: function (ms) { U.shot(shot(), ms || 700); },
+    task: task, givenOk: taskLoads, tested: function () { return scopeNow().length > 0 || !!(ui.last && ui.last.task === st.task && ui.last.snap === JSON.stringify(st)); } };
+  window.__S3.M = window.__S3.MAT = window.__S3.mats;
+  U.cfg.labelMax = 8;
+
   var steps = [
-    { t: 'Task 43', prompt: 'Choose bars and links, then press Test', shot: shot,
-      enter: function () { preset(0); req(); say('s3d01'); },
+    { t: 'Task 43', prompt: 'Choose bars and stirrups, then press Test', shot: shot,
+      enter: function () { preset(0); ui.kstep = null; ui.dg = true; ui.cmp = false; req(); v2('enter', 0); if (!V2X.intro) say('s3d01'); },
       test: function (ev, d) { return ev === 'test' && d && d.stood && d.task === 0 && d.loads; },
       after: function () { ui.done[0] = true; say('s3d02'); } },
     { t: 'Task 42', prompt: 'Size the beam, then press Test', shot: shot,
-      enter: function () { preset(1); req(); say('s3d03'); },
+      enter: function () { preset(1); ui.kstep = null; ui.dg = true; ui.cmp = false; req(); v2('enter', 1); if (!V2X.intro) say('s3d03'); },
       test: function (ev, d) { return ev === 'test' && d && d.stood && d.task === 1 && d.loads; },
       after: function () { ui.done[1] = true; say('s3d04'); } }
   ];
   preset(0); draw();
   (async function () {
     await U.start();
+    // the v2 files load after this one: run the steps only when every script has run (their 'enter' handlers)
+    if (document.readyState === 'loading') await new Promise(function (r) { document.addEventListener('DOMContentLoaded', r); });
     E.bridge.set('RC_S3_Explored', true);
     window.__live = true;
     var run = U.runSteps(steps);

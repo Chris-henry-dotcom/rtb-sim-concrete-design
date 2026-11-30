@@ -1,0 +1,4 @@
+# Bar bending schedule (v4, Unit 1): Imani voice, one clip per step; captions are the same text. KEY | text
+s1 | Lift out one bar and straighten it. Its full length goes in the schedule.
+s2 | Now the stirrups. Fill the row: size, number and cut length.
+s3 | One row does not match the cage. Find it.

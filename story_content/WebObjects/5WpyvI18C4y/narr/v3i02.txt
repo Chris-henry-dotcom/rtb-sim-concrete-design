@@ -1,0 +1,1 @@
+Dead load is the building's own weight: slab, screed, tiles and walls. Live load is people and furniture.

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reinforced concrete design</title>
+<link rel="stylesheet" href="v4.css">
+</head><body>
+<div id="app">
+  <aside id="rail" aria-label="Course">
+    <h1>Reinforced concrete design</h1>
+    <nav id="tree" aria-label="Units and scenes"></nav>
+    <div id="signer" aria-hidden="true"><div id="signv"></div></div>
+  </aside>
+  <header id="top">
+    <div class="ttl"><span id="ttl"></span><small id="unit"></small></div>
+    <div class="ic">
+      <button id="bPause" type="button" aria-label="Pause"></button>
+      <button id="bCC" type="button" aria-label="Captions" aria-pressed="true"></button>
+      <button id="bSnd" type="button" aria-label="Sound" aria-pressed="true"></button>
+      <button id="bSign" type="button" aria-label="Sign language" aria-pressed="true"></button>
+    </div>
+  </header>
+  <main id="view">
+    <div id="stage"></div>
+    <div id="ph" hidden><div id="phbox"><small>Not built yet</small><p id="phd"></p></div>
+      <button id="man" type="button" hidden><img id="manI" alt=""><span>From the training manual</span></button></div>
+    <div id="veil" hidden><i></i></div>
+    <button id="start" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span>Start</span></button>
+    <div id="col">
+      <section id="card" aria-live="polite">
+        <button id="bHide" type="button" aria-label="Hide instructions"></button>
+        <div class="st" id="st"></div>
+        <p class="a" id="act"></p>
+        <div id="ctls"></div>
+        <button id="test" type="button" hidden>Test</button>
+        <div id="res" hidden></div>
+        <div class="tools" id="tools" hidden></div>
+      </section>
+      <section id="drawer" hidden><header><b id="dT"></b><button id="dX" type="button" aria-label="Close"></button></header><div id="dB"></div></section>
+    </div>
+    <button id="bShow" type="button" aria-label="Show instructions" hidden></button>
+    <div id="cap" role="status" aria-live="polite"></div>
+  </main>
+  <footer id="bot">
+    <div class="mini"><button id="bPlay" type="button" aria-label="Pause"></button><button id="bFull" type="button" aria-label="Full screen"></button></div>
+    <div class="nav"><button id="back" type="button">Back</button><button id="next" type="button">Next</button></div>
+  </footer>
+</div>
+<script src="course.js"></script>
+<script src="intro.js"></script>
+<script src="v4.js"></script>
+</body></html>

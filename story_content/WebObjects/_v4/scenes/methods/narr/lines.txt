@@ -1,0 +1,4 @@
+# Design methods (v4, Unit 4): Imani voice, one short clip per beat; captions are the same text. KEY | text
+s1a | Two limits. Ultimate: it must not break.
+s1b | Serviceability: it must not sag, crack or shake too much.
+s2 | Four beams in trouble. For each one, say which limit it has passed.

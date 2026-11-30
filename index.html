@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Basic reinforced concrete design: the load path</title>
+<title>Basic reinforced concrete design</title>
 <style>
 html,body{margin:0;height:100%;background:#111;color:#e8ebef;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 .top{height:44px;display:flex;align-items:center;gap:14px;padding:0 14px;background:#1b2027;border-bottom:1px solid #2b333d;font-size:14px}
@@ -10,7 +10,7 @@ iframe{display:block;width:100%;height:calc(100% - 44px);border:0;background:#00
 </style>
 <script>
 // Stand-in for Moodle (SCORM 1.2): the course runs exactly as in Moodle; progress is kept in this browser only.
-const KEY = 'rtb.bdcbd501.cmi';
+const KEY = 'rtb.bdcbd501.v4.cmi';
 let cmi; try { cmi = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { cmi = null; }
 const fresh = !cmi;
 cmi = cmi || { 'cmi.core.lesson_status': 'not attempted', 'cmi.core.score.raw': '', 'cmi.suspend_data': '', 'cmi.core.lesson_location': '' };
@@ -25,7 +25,7 @@ window.API = {
 };
 addEventListener('beforeunload', save);
 </script></head><body>
-<div class="top"><span class="t">BDCBD501 · Basic reinforced concrete design: the load path</span>
+<div class="top"><span class="t">BDCBD501 · Basic reinforced concrete design</span>
 <button id="restart" title="Clear progress and start the course from the beginning">Start over</button></div>
 <iframe src="index_lms.html" title="The simulation" allow="autoplay; fullscreen" allowfullscreen></iframe>
 <script>document.getElementById('restart').onclick = () => { if (confirm('Clear your progress and start over?')) { localStorage.removeItem(KEY); location.reload(); } };</script>

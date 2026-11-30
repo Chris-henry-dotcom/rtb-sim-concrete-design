@@ -1,0 +1,7 @@
+# Column (v4, Unit 4): Imani voice, one clip per step; captions are the scene's LINES (figures kept). KEY | spoken text
+s1 | Every floor above rests on this column. Each one adds to the squeeze.
+s2 | Add storeys. Dead load times one point four plus live load times one point six gives P u, the load on the column.
+s3 | Concrete and steel share the load. Add steel until the column carries P u.
+s4 | Too much load. The cover splits, the bars bow out between the stirrups and the core crushes.
+s5 | Space the stirrups: closer at the top and bottom. Hooks bent to one hundred and thirty five degrees stay closed.
+s6 | Tall and thin, a column bows sideways before the concrete crushes. Make this one slender.

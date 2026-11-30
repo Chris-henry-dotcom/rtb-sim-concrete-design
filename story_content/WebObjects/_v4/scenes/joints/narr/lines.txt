@@ -1,0 +1,3 @@
+# Interconnections (v4, Unit 2): Imani voice, one clip per step; captions are the same text. KEY | text
+s1 | Footing, column, beam and slab are cast as one. Their bars cross inside every joint.
+s2 | Tap the joint where the beam meets the column.
