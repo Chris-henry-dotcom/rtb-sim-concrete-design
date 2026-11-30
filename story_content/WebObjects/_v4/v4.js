@@ -278,10 +278,16 @@
 
   /* ---------- three, the realism library and ONE renderer, shared by every scene (loaded on first use) ---------- */
   var loads = {};
+  /* a file that does not arrive (a dropped request on a weak connection) is asked for again twice, after a short pause;
+     if it still fails it is forgotten, so the next visit asks again instead of failing for the rest of the session */
   function script(src) {
     return loads[src] || (loads[src] = new Promise(function (ok, no) {
-      var s = document.createElement('script'); s.src = src; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('load ' + src)); };
-      document.head.appendChild(s);
+      var tries = 0;
+      (function one() {
+        var s = document.createElement('script'); s.src = src; s.onload = function () { ok(); };
+        s.onerror = function () { s.remove(); if (++tries < 3) setTimeout(one, 900 * tries); else { delete loads[src]; no(new Error('load ' + src)); } };
+        document.head.appendChild(s);
+      })();
     }));
   }
   var pend = 0, T3 = null, ren = null, worldP = null;
@@ -300,7 +306,7 @@
     return worldP || (worldP = three().then(function (T) {
       window.__V3_THREE = T.THREE;
       return script('../_v3/world/v3world.js').then(function () { return window.V3WorldFor ? window.V3WorldFor(T.THREE, { dirty: function () { emit('dirty'); } }) : window.V3W; });
-    }));
+    }).catch(function (e) { worldP = null; throw e; }));
   }
   /* the page's one WebGL renderer, with the tier's settings (call after three() or world() has resolved).
      Its shadow map is drawn only on request: set renderer.shadowMap.needsUpdate = true when something that casts a shadow moved. */
@@ -506,12 +512,28 @@
         var ctx = makeCtx(f.s); live = { scene: f.s, def: def, ctx: ctx, k: f.k };
         narrBase = ctx.base + 'narr/';
         return Promise.resolve(def.mount ? def.mount(ctx) : null).then(function () { if (id !== goId) return; $('veil').hidden = true; start(def); });
-      }).catch(function (e) { console.error(e); if (id === goId) { $('veil').hidden = true; placeholder(f); } });
+      }).catch(function (e) {
+        console.error(e); if (id !== goId) return;
+        $('veil').hidden = true;
+        if (live && live.scene === f.s) leaveLive(false); /* a half mounted scene is dropped, so Try again mounts it afresh */
+        failed(f);
+      });
     } else placeholder(f);
+  }
+  /* a built scene that did not load (its files did not arrive): say so and offer to try again. Never the "not built"
+     placeholder, and the step is not marked done. */
+  function failed(f) {
+    var ph = $('ph');
+    ph.hidden = false; ph.classList.add('plain'); ph.style.backgroundImage = '';
+    $('phk').textContent = 'Could not load';
+    $('phd').textContent = 'This scene did not load. Check the connection, then try again.';
+    $('phr').hidden = false; $('phr').onclick = function () { go(cur); };
+    $('man').hidden = true; $('ctls').innerHTML = ''; $('test').hidden = true;
+    drawTools(); caption('This scene did not load. Press Try again.');
   }
   function placeholder(f) {
     var st = f.st, p = st.ph || {}, ph = $('ph');
-    $('veil').hidden = true; ph.hidden = false;
+    $('veil').hidden = true; ph.hidden = false; $('phk').textContent = 'Not built yet'; $('phr').hidden = true;
     ph.classList.toggle('plain', !p.img); ph.style.backgroundImage = p.img ? 'url(ph/' + p.img + '.jpg)' : '';
     $('phd').textContent = p.d || '';
     var man = $('man'); man.hidden = !p.m; man.classList.remove('big'); if (p.m) $('manI').src = 'ph/' + p.m;
