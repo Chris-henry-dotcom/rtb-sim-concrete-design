@@ -34,7 +34,8 @@
     capacity: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
     compare: svg('<rect x="3" y="5" width="8" height="14" rx="1"/><rect x="13" y="5" width="8" height="14" rx="1"/>'),
     inside: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
-    reset: svg('<path d="M4 12a8 8 0 108-8H7"/><path d="M10 1L7 4l3 3"/>')
+    reset: svg('<path d="M4 12a8 8 0 108-8H7"/><path d="M10 1L7 4l3 3"/>'),
+    gear: svg('<path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z"/><circle cx="12" cy="12" r="3"/>')
   };
   var TOOLS = { fx: ['Formulas', '<b>fx</b>'], section: ['Section', IC.section], capacity: ['Capacity', IC.capacity], compare: ['Compare', IC.compare] };
 
@@ -535,6 +536,30 @@
   $('bCC').onclick = function () { var off = $('cap').classList.toggle('off'); $('bCC').setAttribute('aria-pressed', String(!off)); };
   $('bSnd').onclick = function () { snd = !snd; $('bSnd').setAttribute('aria-pressed', String(snd)); if (voice) voice.muted = !snd; if (introCtl) introCtl.sound(snd); emit('sound', snd); };
   $('bSign').onclick = function () { signOn = !signOn; $('signer').classList.toggle('off', !signOn); $('bSign').setAttribute('aria-pressed', String(signOn)); if (!signOn && sign) { try { sign.stop(); } catch (e) {} } };
+  /* picture quality (the gear, as in BDCAT501): Automatic (the tier picked from this computer) or a level by hand, kept in
+     localStorage 'bdc-v4.quality'. The renderer is made once with its tier, so a change saves the place and reloads the page
+     (the bookmark brings the learner back to the same step; the intro is not shown again). */
+  $('bGear').innerHTML = IC.gear;
+  (function () {
+    var sel = $('qSel'), box = $('gear'), btn = $('bGear');
+    sel.options[0].textContent = 'Automatic (now ' + quality.picked + ')';
+    sel.value = quality.forced || 'auto';
+    function open(on) { box.hidden = !on; btn.setAttribute('aria-expanded', String(on)); if (on) sel.focus(); }
+    btn.onclick = function (e) { e.stopPropagation(); open(box.hidden); };
+    box.addEventListener('click', function (e) { e.stopPropagation(); });
+    document.addEventListener('click', function () { if (!box.hidden) open(false); });
+    box.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); open(false); btn.focus(); } });
+    sel.onchange = function () {
+      var v = sel.value, want = v === 'auto' ? quality.picked : v;
+      try { if (v === 'auto') localStorage.removeItem('bdc-v4.quality'); else localStorage.setItem('bdc-v4.quality', v); } catch (e) {}
+      if (want === quality.tier) { open(false); return; } /* the same level as now: nothing to rebuild */
+      if (saveT) clearTimeout(saveT); LMS.saveNow();
+      var h = location.hash.replace(/[#&,]?quality=(low|medium|high)/, '');
+      if (!/nointro/.test(h)) h = (h && h !== '#' ? h + '&' : '#') + 'nointro';
+      try { history.replaceState(null, '', location.pathname + location.search + h); } catch (e) {}
+      location.reload();
+    };
+  })();
   $('bFull').onclick = function () {
     var d = document, el = d.documentElement;
     try { if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else (el.requestFullscreen || el.webkitRequestFullscreen).call(el); } catch (e) {}

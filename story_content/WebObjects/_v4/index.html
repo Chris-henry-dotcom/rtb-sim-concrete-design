@@ -17,6 +17,15 @@
       <button id="bCC" type="button" aria-label="Captions" aria-pressed="true"></button>
       <button id="bSnd" type="button" aria-label="Sound" aria-pressed="true"></button>
       <button id="bSign" type="button" aria-label="Sign language" aria-pressed="true"></button>
+      <button id="bGear" type="button" aria-label="Picture quality" title="Picture quality" aria-expanded="false" aria-controls="gear"></button>
+    </div>
+    <div id="gear" role="dialog" aria-label="Picture quality" hidden>
+      <label><span>Picture quality</span><select id="qSel">
+        <option value="auto">Automatic</option>
+        <option value="low">Low (for slow computers)</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select></label>
     </div>
   </header>
   <main id="view">
